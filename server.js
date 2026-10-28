@@ -16,6 +16,16 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+// Sanitize MOTD html: escape everything, then re-allow simple color spans / <br>
+function sanitizeMotdHtml(str) {
+  if (typeof str !== 'string') return '';
+  let out = escapeHtml(str);
+  out = out.replace(/&lt;span class=&quot;([A-Za-z0-9_\- ]+)&quot;&gt;/g, '<span class="$1">');
+  out = out.replace(/&lt;\/span&gt;/g, '</span>');
+  out = out.replace(/&lt;br\s*\/?&gt;/gi, '<br>');
+  return out;
+}
+
 const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
@@ -320,16 +330,21 @@ app.get('/api/photos', async (req, res) => {
 });
 
 app.get('/api/mc-status', async (req, res) => {
+  // Rate limit: each request triggers an outbound MC ping (10s timeout)
+  const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+  const rateCheck = checkRateLimit(clientIp, 'mc-status', 15, RATE_LIMIT_WINDOW_MS);
+  if (!rateCheck.allowed) {
+    return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
+  }
   try {
     const result = await util.status(CONFIG.mcServer, CONFIG.mcPort, { timeout: 10000 });
-    console.log('[MC] Response:', JSON.stringify(result, null, 2));
     res.json({
       online: true,
       version: result.version.name,
       players: result.players.online,
       maxPlayers: result.players.max,
       ping: result.roundTripLatency || 0,
-      motd: result.motd?.html || 'A Minecraft Server',
+      motd: sanitizeMotdHtml(result.motd?.html || result.motd?.clean || 'A Minecraft Server'),
       favicon: result.favicon || null,
       samplePlayers: result.players.sample || []
     });
@@ -376,13 +391,14 @@ app.get('/api/guestbook', (req, res) => {
     // Get total count (before pagination)
     const total = filtered.length;
 
-    // Calculate pagination
+    // Calculate pagination - newest messages first
+    const reversed = [...filtered].reverse();
     const startIndex = (page - 1) * limit;
     const endIndex = startIndex + limit;
     // Build a map for quick parent lookups
     const parentMap = {};
-    filtered.forEach(msg => { parentMap[msg.id] = msg.name; });
-    const paginatedMessages = filtered.slice(startIndex, endIndex).reverse().map(msg => ({
+    reversed.forEach(msg => { parentMap[msg.id] = msg.name; });
+    const paginatedMessages = reversed.slice(startIndex, endIndex).map(msg => ({
       ...msg,
       parentName: msg.parentId ? parentMap[msg.parentId] : null,
       liked: sessionLikes ? sessionLikes.has(msg.id) : false

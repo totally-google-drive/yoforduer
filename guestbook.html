@@ -12,7 +12,6 @@
         }).catch(function() {});
     </script>
     <link rel="stylesheet" href="index.css?v=17">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" id="favicon-link">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cosette+Texte:wght@400;700&display=swap" rel="stylesheet">
@@ -47,6 +46,7 @@
                 <a href="/">Home</a>
                 <a href="/gallery">Photos</a>
                 <a href="/guestbook">Guestbook</a>
+                <a href="https://catalogue.yoforduer.org">Catalogue</a>
             </nav>
 
             <!-- Retro Stickers -->
@@ -83,8 +83,8 @@
                         <p class="loading">Loading messages...</p>
                     </div>
 
-                    <div class="guestbook-pagination" style="display: none;">
-                        <button type="button" class="btn" id="view-more-btn" style="display:none;">View More</button>
+                    <div class="guestbook-pagination">
+                        <button type="button" class="btn" id="view-more-btn" style="display:none;" data-next-page="2">Show More</button>
                     </div>
                 </div>
             </div>
@@ -107,7 +107,7 @@
         // Random footer messages
         const footerMessages = [
             "Holy vibecoded... ~ yoforduer.org ~ Est. 2026",
-            "#____LOUIE ~ yoforduer.org ~ Est. 2024",
+            "#____LOUIE ~ yoforduer.org ~ Est. 2026",
             "Um... something aint right! ~ yoforduer.org ~ Est. 2026",
             "If one man could hold you down... ~ yoforduer.org ~ Est. 2026",
             "let me get two sweet teas ~ yoforduer.org ~ Est. 2026",
@@ -268,6 +268,9 @@
 
                 // Show/hide view more button
                 viewMoreBtn.style.display = hasMore ? 'inline-block' : 'none';
+                if (hasMore) {
+                    viewMoreBtn.dataset.nextPage = currentPage + 1;
+                }
 
             } catch (error) {
                 if (!append) {
@@ -614,7 +617,8 @@
         var viewMoreBtn = document.getElementById('view-more-btn');
         if (viewMoreBtn) {
             viewMoreBtn.addEventListener('click', function() {
-                loadGuestbook(currentPage + 1, true);
+                const nextPage = parseInt(viewMoreBtn.dataset.nextPage) || (currentPage + 1);
+                loadGuestbook(nextPage, true);
             });
         }
 
