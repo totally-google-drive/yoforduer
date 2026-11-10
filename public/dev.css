@@ -1,0 +1,838 @@
+/* ============================================================
+   dev.css — Windows 98 theme for the /dev pages (98.css redesign)
+   Loaded AFTER /vendor/98.css. Restyles the original site's class
+   names so the dev pages keep the same structure & content as the
+   main site, wrapped in Win98 chrome.
+   ============================================================ */
+
+/* ===== Desktop ===== */
+html {
+    background-color: #008080;
+}
+
+/* border-box everywhere: 98.css only sets it per-component, and
+   width:100% + padding (e.g. .topthing) overflows the window on
+   narrow screens without it */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 16px 12px 52px; /* bottom room for the taskbar */
+    text-align: center;
+}
+
+.dev-main-window {
+    max-width: 1100px;
+    margin: 0 auto;
+    text-align: left;
+}
+
+.dev-window-body {
+    text-align: center;
+}
+
+/* ===== Layout (mirrors the original main site) ===== */
+.main-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 0 auto;
+}
+
+@media (min-width: 900px) {
+    .main-wrapper {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 16px;
+    }
+}
+
+.side-column {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    gap: 10px;
+    padding: 10px 0;
+}
+
+.side-column .window {
+    width: 100%;
+    max-width: 220px;
+}
+
+.side-column .window .window-body {
+    margin: 6px;
+}
+
+@media (min-width: 900px) {
+    .side-column {
+        flex-direction: column;
+        width: 175px;
+        flex-shrink: 0;
+        padding: 0;
+        gap: 12px;
+        align-items: stretch;
+    }
+
+    .side-column .window {
+        max-width: none;
+    }
+
+    .side-column.left { order: 0; }
+    .main-content { flex: 1; order: 1; }
+    .side-column.right { order: 2; }
+}
+
+@media (max-width: 600px) {
+    .side-column { display: none; }
+    .topthing h2 { font-size: 20px; }
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.content {
+    text-align: center;
+    padding: 0;
+    display: block;
+}
+
+/* ===== Animations (kept from the original site) ===== */
+@keyframes wave {
+    0%   { transform: skewX(-5deg) translateX(-2px); }
+    25%  { transform: skewX(2deg) translateX(2px); }
+    50%  { transform: skewX(-2deg) translateX(-1px); }
+    75%  { transform: skewX(3deg) translateX(1px); }
+    100% { transform: skewX(-5deg) translateX(-2px); }
+}
+
+@keyframes rainbow {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@keyframes blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+}
+
+@keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
+}
+
+@keyframes sign-flash {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+/* ===== Wavy rainbow banner ===== */
+.topthing {
+    background: linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+    background-size: 400% 400%;
+    padding: 12px;
+    text-align: center;
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto 14px;
+    animation: rainbow 8s ease infinite;
+    position: relative;
+    box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px grey, inset 2px 2px #dfdfdf;
+}
+
+.topthing h2 {
+    color: #000;
+    text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 2px 2px 0 #000;
+    font-weight: bold;
+    display: inline-block;
+    animation: wave 2s ease-in-out infinite;
+    font-size: 26px;
+    margin: 0;
+}
+
+.cursor {
+    animation: blink 1s steps(1) infinite;
+    font-weight: bold;
+}
+
+/* ===== Marquee (green-on-black, sunken well) ===== */
+.marquee-container {
+    background: #000000;
+    color: #00ff00;
+    font-family: "Courier New", monospace;
+    font-size: 15px;
+    padding: 6px;
+    margin: 10px auto;
+    max-width: 800px;
+    overflow: hidden;
+    box-shadow: inset -1px -1px #fff, inset 1px 1px grey, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+
+.marquee-text {
+    white-space: nowrap;
+    display: inline-block;
+    padding-left: 100%;
+    animation: marquee 15s linear infinite;
+}
+
+/* ===== Navigation: Win98 buttons ===== */
+.nav-bar {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.nav-bar a {
+    background: silver;
+    color: #222;
+    padding: 4px 14px;
+    min-height: 21px;
+    display: inline-block;
+    text-decoration: none;
+    font-family: "Pixelated MS Sans Serif", Arial, sans-serif;
+    font-size: 11px;
+    box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px grey, inset 2px 2px #dfdfdf;
+}
+
+.nav-bar a:hover {
+    color: #000;
+}
+
+.nav-bar a:active,
+.nav-bar a.current {
+    box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px grey;
+}
+
+.nav-bar a.current {
+    font-weight: bold;
+    text-shadow: 1px 1px 0 #dfdfdf;
+}
+
+/* ===== Links ===== */
+a {
+    color: #0000ee;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* ===== Retro stickers (kept colorful, they're era-appropriate) ===== */
+.retro-stickers {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.sticker {
+    display: inline-block;
+    padding: 6px 12px;
+    font-weight: bold;
+    font-size: 12px;
+    font-family: Arial, sans-serif;
+    transform: rotate(-3deg);
+    text-align: center;
+    width: auto;
+    max-width: none;
+}
+
+.side-column .sticker {
+    display: block;
+    margin: 2px auto;
+    width: fit-content;
+}
+
+.sticker:hover {
+    transform: rotate(3deg) scale(1.05);
+}
+
+.sticker-star { background: #ffff00; color: #ff0000; border: 2px solid #ff0000; }
+.sticker-heart { background: #ff69b4; color: #ffffff; box-shadow: 3px 3px 0 #b84d7a; }
+.sticker-cool { background: #00ffff; color: #000080; border: 2px dashed #000080; }
+.sticker-fire { background: #ff4500; color: #ffff00; font-family: "Comic Sans MS", cursive; }
+.sticker-music { background: linear-gradient(#9900ff, #ff00ff); color: #ffffff; border-radius: 20px; }
+.sticker-gaming { background: #00aa00; color: #ffffff; border: 2px solid #00ff00; }
+.sticker-rock { background: #808080; color: #ffffff; border-top: 3px solid #a0a0a0; border-bottom: 3px solid #505050; }
+.sticker-sugar {
+    background: linear-gradient(135deg, #ff69b4 25%, #ffffff 25%, #ffffff 50%, #ff69b4 50%, #ff69b4 75%, #ffffff 75%);
+    background-size: 20px 20px;
+    color: #8b008b;
+    font-family: "Comic Sans MS", cursive;
+}
+.sticker-surf { background: linear-gradient(90deg, #ff8c00, #ffdb58, #00ced1, #4169e1); color: #ffffff; font-style: italic; }
+.sticker-zippy { background: #333333; color: #00ff00; border: 2px dotted #00ff00; font-family: "Courier New", monospace; }
+.sticker-y2k { background: linear-gradient(135deg, #c0c0c0, #e8e8e8, #c0c0c0); color: #000080; border: 2px outset #ffffff; }
+.sticker-skater { background: #ff0000; color: #ffffff; transform: rotate(-8deg); font-family: Impact, sans-serif; }
+.sticker-nrgy { background: linear-gradient(45deg, #ffff00, #ff8c00); color: #8b4513; padding: 8px 14px; }
+.sticker-happy { background: #ffcc00; color: #cc6600; border-radius: 50%; box-shadow: 3px 3px 0 #cc9900; }
+.sticker-awesome { background: #9933ff; color: #ffffff; border: 3px dashed #ff00ff; }
+
+/* ===== Hit counter (green-on-black LCD in a sunken well) ===== */
+.hit-counter {
+    background: #000000;
+    color: #00ff00;
+    font-family: "Courier New", monospace;
+    font-size: 20px;
+    padding: 5px 10px;
+    display: block;
+    text-align: center;
+    letter-spacing: 3px;
+    box-shadow: inset -1px -1px #fff, inset 1px 1px grey, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+
+.hit-counter-label {
+    display: block;
+    font-size: 8px;
+    color: #808080;
+    text-align: center;
+    letter-spacing: 1px;
+}
+
+/* ===== Minecraft panel (dirt look kept, inside a Win98 window) ===== */
+.mc-server-panel {
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    margin: 0 auto;
+    max-width: 160px;
+    background: transparent;
+}
+
+.mc-server-panel-inner {
+    background: url("dirt.webp") repeat;
+    background-size: 70px 70px;
+    border: 2px solid #3c3c3c;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.mc-server-content {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    background: #1a1a1a;
+    border: 2px solid #3c3c3c;
+    padding: 6px;
+    flex-wrap: wrap;
+    text-align: center;
+}
+
+.mc-favicon {
+    width: 32px;
+    height: 32px;
+    border: 2px solid #3c3c3c;
+    background: #0c0c0c;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+}
+
+.mc-server-info {
+    display: flex;
+    flex-direction: row;
+    gap: 2px;
+}
+
+.mc-server-name {
+    color: #55ff55;
+    font-size: 11px;
+    font-weight: bold;
+    font-family: "Courier New", monospace;
+    cursor: pointer;
+}
+
+.mc-server-name-row {
+    position: relative;
+    top: 0;
+    gap: 4px;
+}
+
+.mc-player-count {
+    color: #ffffff;
+    font-size: 10px;
+    background: #252525;
+    padding: 1px 4px;
+    border: 1px solid #3c3c3c;
+    cursor: default;
+    display: inline-block;
+    width: auto;
+    min-width: 30px;
+    text-align: center;
+}
+
+.mc-motd {
+    color: #aaaaaa;
+    font-size: 9px;
+    font-family: "Courier New", monospace;
+    margin-top: 2px;
+}
+
+@media (max-width: 600px) {
+    .mc-server-content {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+}
+
+/* ===== Under construction banner ===== */
+.under-construction-banner {
+    background: linear-gradient(to bottom, #ffcc00, #ff9900);
+    border: 3px solid #333;
+    padding: 12px 20px;
+    text-align: center;
+    margin: 15px auto;
+    max-width: 600px;
+    font-family: "Comic Sans MS", "Pixelated MS Sans Serif", sans-serif;
+    font-size: 16px;
+    font-weight: bold;
+    color: #000;
+    position: relative;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+}
+
+.under-construction-banner::before,
+.under-construction-banner::after {
+    content: "⚠";
+    display: inline-block;
+    margin: 0 10px;
+    font-size: 20px;
+}
+
+.construction-stripes {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: repeating-linear-gradient(90deg, #333 0px, #333 10px, #ffcc00 10px, #ffcc00 20px);
+    animation: sign-flash 1s ease-in-out infinite;
+}
+
+/* ===== .something callout (white sunken well) ===== */
+.something {
+    background: #ffffff;
+    padding: 8px 15px;
+    display: inline-block;
+    color: #222;
+    box-shadow: inset -1px -1px #fff, inset 1px 1px grey, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+
+.something a {
+    color: #0000ee;
+}
+
+/* ===== Footer (status bar) ===== */
+.site-footer {
+    margin: 6px 1px 2px;
+    text-align: left;
+}
+
+.site-footer p {
+    font-size: 11px;
+    color: #222;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.site-footer #last-updated {
+    flex-grow: 0;
+    min-width: 190px;
+    text-align: right;
+}
+
+/* ===== Taskbar (dev pages only) ===== */
+.taskbar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: silver;
+    border-top: 1px solid #fff;
+    box-shadow: inset 0 1px #dfdfdf, 0 -1px 0 #0a0a0a;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 6px;
+    z-index: 900;
+    text-align: left;
+}
+
+.start-button {
+    font-weight: bold;
+    min-width: 0;
+    padding: 2px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.taskbar-window-title {
+    box-shadow: inset -1px -1px #fff, inset 1px 1px grey, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+    padding: 2px 10px;
+    max-width: 260px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: "Pixelated MS Sans Serif", Arial, sans-serif;
+    font-size: 11px;
+    background: silver;
+}
+
+.taskbar-clock {
+    margin-left: auto;
+    box-shadow: inset -1px -1px #dfdfdf, inset 1px 1px grey;
+    padding: 3px 10px;
+    font-family: "Pixelated MS Sans Serif", Arial, sans-serif;
+    font-size: 11px;
+}
+
+/* ===== Gallery ===== */
+.gallery-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px;
+}
+
+.photo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+    .photo-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+}
+
+.photo-card {
+    background: silver;
+    padding: 3px;
+    overflow: hidden;
+    box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, inset -2px -2px grey, inset 2px 2px #fff;
+}
+
+.photo-image {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    display: block;
+    cursor: pointer;
+    background: #fff;
+    box-shadow: inset -1px -1px #fff, inset 1px 1px grey, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+
+.photo-info {
+    padding: 6px 4px 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+}
+
+.photo-pfp {
+    width: 24px;
+    height: 24px;
+    object-fit: cover;
+    border: 1px solid grey;
+    background: #fff;
+}
+
+.photo-username {
+    font-size: 11px;
+    color: #222;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.photo-timestamp {
+    font-size: 10px;
+    color: #555;
+}
+
+.loading, .no-photos {
+    text-align: center;
+    padding: 40px;
+    color: #444;
+}
+
+/* ===== Lightbox (photo in a Win98 window frame) ===== */
+.lightbox {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+}
+
+.lightbox.active {
+    display: flex;
+}
+
+.lightbox img {
+    max-width: 88%;
+    max-height: 86%;
+    background: silver;
+    border: 3px solid silver;
+    box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, 0 0 0 1px #0a0a0a, 6px 6px 12px rgba(0, 0, 0, 0.6);
+    padding: 2px;
+}
+
+.lightbox-close {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    background: silver;
+    color: #000;
+    font-size: 20px;
+    line-height: 1;
+    width: 34px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px grey, inset 2px 2px #dfdfdf;
+}
+
+/* ===== Guestbook ===== */
+.guestbook-section {
+    max-width: 900px;
+    margin: 16px auto;
+    padding: 12px;
+    text-align: center;
+}
+
+.guestbook-title {
+    color: #000080;
+    font-size: 16px;
+    font-weight: bold;
+    padding: 0 6px;
+}
+
+.guestbook-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 auto 16px;
+    max-width: 520px;
+}
+
+.guestbook-form input,
+.guestbook-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.guestbook-form textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+
+.guestbook-form .btn {
+    align-self: center;
+}
+
+.guestbook-search {
+    display: flex;
+    gap: 8px;
+    margin: 0 auto 12px;
+    max-width: 520px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.guestbook-search input {
+    flex: 1;
+    min-width: 150px;
+    max-width: 300px;
+}
+
+.search-results-info,
+.guestbook-count {
+    text-align: center;
+    color: #444;
+    font-size: 11px;
+    margin: 6px 0;
+    font-family: "Courier New", monospace;
+}
+
+.guestbook-messages {
+    max-height: 600px;
+    overflow-y: auto;
+    text-align: left;
+    background: #fff;
+    padding: 8px;
+    box-shadow: inset -1px -1px #fff, inset 1px 1px grey, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+
+.guestbook-entry {
+    background: silver;
+    padding: 8px;
+    margin-bottom: 8px;
+    box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px grey, inset 2px 2px #dfdfdf;
+}
+
+.guestbook-entry:last-child {
+    margin-bottom: 0;
+}
+
+.guestbook-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid grey;
+}
+
+.guestbook-name {
+    color: navy;
+    font-weight: bold;
+}
+
+.guestbook-reply-to {
+    font-size: 10px;
+    color: #555;
+    margin-left: 5px;
+    font-weight: normal;
+}
+
+.guestbook-date {
+    color: #555;
+    font-size: 10px;
+    font-family: "Courier New", monospace;
+}
+
+.guestbook-body {
+    color: #222;
+    font-size: 12px;
+    line-height: 1.4;
+    word-wrap: break-word;
+    margin: 0 4px;
+}
+
+.no-messages, .error {
+    color: #555;
+    text-align: center;
+    padding: 16px;
+    font-family: "Courier New", monospace;
+}
+
+.error {
+    color: #aa0000;
+}
+
+/* Small Win98 buttons for like/reply/toggle (98.css buttons default to 75px min-width) */
+.guestbook-like-btn,
+.guestbook-reply-btn,
+.guestbook-replies-toggle {
+    min-width: 0;
+    min-height: 0;
+    padding: 2px 8px;
+    font-size: 10px;
+    margin-top: 8px;
+    margin-left: 5px;
+}
+
+/* 98.css renders button text via text-shadow (color:transparent), so
+   the "liked" state recolors the shadow instead of color */
+.guestbook-like-btn.liked {
+    text-shadow: 0 0 #c00000;
+    font-weight: bold;
+}
+
+.guestbook-entry-reply {
+    margin-left: 24px;
+}
+
+.guestbook-replies-container {
+    display: none;
+    margin-top: 8px;
+    margin-left: 24px;
+    border-left: 2px solid grey;
+    padding-left: 8px;
+}
+
+.reply-form {
+    display: none;
+    margin-top: 10px;
+    padding: 10px;
+    text-align: left;
+    border: 1px dashed grey;
+    background: #d8d8d8;
+}
+
+.reply-form.active {
+    display: block;
+}
+
+.reply-form input,
+.reply-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 6px;
+}
+
+.reply-to {
+    color: navy;
+    font-size: 11px;
+    font-weight: bold;
+    margin-bottom: 6px;
+    font-family: "Courier New", monospace;
+}
+
+.guestbook-pagination {
+    text-align: center;
+    margin-top: 12px;
+}
+
+.btn-clear {
+    /* nothing extra; Win98 chrome comes from 98.css */
+}
+
+/* ===== Accessibility (parity with the main site) ===== */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

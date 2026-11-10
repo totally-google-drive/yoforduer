@@ -318,6 +318,19 @@ app.get('/guestbook', (req, res) => {
   res.sendFile(path.join(__dirname, 'guestbook.html'));
 });
 
+// --- /dev: 98.css (Windows 98) redesign preview ---
+// Note: no explicit '/dev/' route — express non-strict routing matches
+// '/dev' for both /dev and /dev/, and a redirect route would self-loop.
+app.get('/dev', (req, res) => {
+  res.sendFile(path.join(__dirname, 'dev-pages', 'index.html'));
+});
+app.get('/dev/gallery', (req, res) => {
+  res.sendFile(path.join(__dirname, 'dev-pages', 'gallery.html'));
+});
+app.get('/dev/guestbook', (req, res) => {
+  res.sendFile(path.join(__dirname, 'dev-pages', 'guestbook.html'));
+});
+
 
 app.get('/api/photos', async (req, res) => {
   // Rate limit photos API: 60 requests per minute per IP
