@@ -4,79 +4,103 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Awesome Photos</title>
-    <script src="js.js?v=11"></script>
-    <link rel="stylesheet" href="index.css?v=17">
-     <script>
+    <link id="favicon-link" rel="icon" href="/favicon.svg">
+    <script>
         fetch('/api/random-emoji').then(r => r.json()).then(d => {
             var faviconEl = document.getElementById('favicon-link');
             if (d.emoji && faviconEl) faviconEl.href = d.emoji;
         }).catch(function() {});
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cosette+Texte:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/vendor/98.css">
+    <link rel="stylesheet" href="/dev.css?v=2">
+    <script src="/js.js?v=11"></script>
 </head>
 <body>
-    <div class="main-wrapper">
-        <!-- Left Side Column -->
-        <aside class="side-column left">
-                <div class="hit-counter">
-                    <span class="hit-counter-label">PHOTOS</span>
-                    <span id="photo-count-display">---</span>
-                </div>
-                <span class="sticker sticker-cool" style="font-size: 10px;">KEEP IT COOL!</span>
-        </aside>
+    <div class="window dev-main-window">
+        <div class="title-bar">
+            <div class="title-bar-text">Awesome Photos - yoforduer.org</div>
+            <div class="title-bar-controls"><button type="button" aria-label="Minimize"></button><button type="button" aria-label="Maximize"></button><button type="button" aria-label="Close"></button></div>
+        </div>
+        <div class="window-body dev-window-body">
+            <div class="main-wrapper">
+                <!-- Left Side Column -->
+                <aside class="side-column left">
+                    <div class="window">
+                        <div class="title-bar">
+                            <div class="title-bar-text">Photos</div>
+                        </div>
+                        <div class="window-body">
+                            <div class="hit-counter">
+                                <span class="hit-counter-label">PHOTOS</span>
+                                <span id="photo-count-display">---</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- <span class="sticker sticker-cool" style="font-size: 10px;">KEEP IT COOL!</span> -->
+                    <span class="badge98 teal">KEEP IT COOL!</span>
+                </aside>
 
-        <!-- Main Content -->
-        <main class="main-content">
-            <!-- Wavy Rainbow Banner -->
-            <div class="topthing">
-                <h2>Awesome Photos!</h2>
+                <!-- Main Content -->
+                <main class="main-content">
+                    <!-- Wavy Rainbow Banner -->
+                    <div class="topthing">
+                        <h2>Awesome Photos!</h2>
+                    </div>
+
+                    <!-- Navigation -->
+                    <nav class="nav-bar">
+                        <a href="/">Home</a>
+                        <a href="/gallery" class="current">Photos</a>
+                        <a href="/clips">Clips</a>
+                        <a href="/guestbook">Guestbook</a>
+                        <a href="https://catalogue.yoforduer.org">Catalogue</a>
+                    </nav>
+
+                    <!-- Retro Stickers -->
+                    <div class="retro-stickers">
+                        <!-- <span class="sticker sticker-star">PHOTOS</span> -->
+                        <span class="badge98 navy">PHOTOS</span>
+                        <!-- <span class="sticker sticker-sugar">GALLERY</span> -->
+                        <span class="badge98 maroon">GALLERY</span>
+                        <!-- <span class="sticker sticker-cool">SNAPSHOTS</span> -->
+                        <span class="badge98 teal">SNAPSHOTS</span>
+                    </div>
+
+                    <div class="content">
+                        <p class="something">Look at these awesome photos! Or, <a href="/">go back home</a></p>
+
+                        <div class="window">
+                            <div class="title-bar">
+                                <div class="title-bar-text">photos.exe</div>
+                            </div>
+                            <div class="window-body">
+                                <div class="gallery-container">
+                                    <div id="loading" class="loading">Loading photos...</div>
+                                    <div id="photo-grid" class="photo-grid"></div>
+                                    <div id="no-photos" class="no-photos" style="display: none;">No photos yet! Maybe theres an error?</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+
+                <!-- Right Side Column -->
+                <aside class="side-column right">
+                    <p id="photo-count-sidebar" style="display: none;">Loading...</p>
+                    <!-- <span class="sticker sticker-fire" style="font-size: 10px;">WE <3 PICTURES!</span> -->
+                    <span class="badge98 maroon">WE <3 PICTURES!</span>
+                    <!-- <span class="sticker sticker-happy" style="font-size: 10px;">WE ALSO <3 SCREENSHOTS!</span> -->
+                    <span class="badge98 green">WE ALSO <3 SCREENSHOTS!</span>
+                </aside>
             </div>
-
-            <!-- Retro Stickers -->
-            <div class="retro-stickers">
-                <span class="sticker sticker-star">PHOTOS</span>
-                <span class="sticker sticker-sugar">GALLERY</span>
-                <span class="sticker sticker-cool">SNAPSHOTS</span>
-            </div>
-
-            <!-- Navigation -->
-            <nav class="nav-bar">
-                <a href="/">Home</a>
-                <a href="/gallery">Photos</a>
-                <a href="/guestbook">Guestbook</a>
-                <a href="https://catalogue.yoforduer.org">Catalogue</a>
-            </nav>
-
-            <div class="content">
-                <p class="something">Look at these awesome photos! Or, <a href="/">go back home</a></p>
-
-                <div class="gallery-container">
-                    <div id="loading" class="loading">Loading photos...</div>
-                    <div id="photo-grid" class="photo-grid"></div>
-                    <div id="no-photos" class="no-photos" style="display: none;">No photos yet! Maybe theres an error?</div>
-                </div>
-            </div>
-        </main>
-
-        <!-- Right Side Column -->
-        <aside class="side-column right">
-                <p id="photo-count-sidebar" style="display: none;">Loading...</p>
-                <span class="sticker sticker-fire" style="font-size: 10px;">WE <3 PICTURES!</span>
-                <span class="sticker sticker-happy" style="font-size: 10px;">WE ALSO <3 SCREENSHOTS!</span>
-        </aside>
+        </div>
+        <div class="status-bar site-footer"><p class="status-bar-field" id="footer-text">Pics from the Discord fam ~ yoforduer.org</p></div>
     </div>
 
     <!-- Lightbox -->
     <div id="lightbox" class="lightbox" onclick="closeLightbox()" role="dialog" aria-label="Photo lightbox">
         <span class="lightbox-close" role="button" tabindex="-1" aria-label="Close lightbox">&times;</span>
         <img id="lightbox-img" src="" alt="">
-    </div>
-
-    <!-- Footer -->
-    <div class="site-footer">
-        <p id="footer-text">Pics from the Discord fam ~ yoforduer.org</p>
     </div>
 
     <script>

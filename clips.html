@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Awesome Clips</title>
+    <link id="favicon-link" rel="icon" href="/favicon.svg">
+    <script>
+        fetch('/api/random-emoji').then(r => r.json()).then(d => {
+            var faviconEl = document.getElementById('favicon-link');
+            if (d.emoji && faviconEl) faviconEl.href = d.emoji;
+        }).catch(function() {});
+    </script>
+    <link rel="stylesheet" href="/vendor/98.css">
+    <link rel="stylesheet" href="/dev.css?v=2">
+    <script src="/js.js?v=11"></script>
+</head>
+<body>
+    <div class="window dev-main-window">
+        <div class="title-bar">
+            <div class="title-bar-text">Awesome Clips - yoforduer.org</div>
+            <div class="title-bar-controls"><button type="button" aria-label="Minimize"></button><button type="button" aria-label="Maximize"></button><button type="button" aria-label="Close"></button></div>
+        </div>
+        <div class="window-body dev-window-body">
+            <div class="main-wrapper">
+                <!-- Left Side Column -->
+                <aside class="side-column left">
+                    <div class="window">
+                        <div class="title-bar">
+                            <div class="title-bar-text">Clips</div>
+                        </div>
+                        <div class="window-body">
+                            <div class="hit-counter">
+                                <span class="hit-counter-label">CLIPS</span>
+                                <span id="clip-count-display">---</span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="badge98 green">PRESS PLAY!</span>
+                </aside>
+
+                <!-- Main Content -->
+                <main class="main-content">
+                    <!-- Wavy Rainbow Banner -->
+                    <div class="topthing">
+                        <h2>Awesome Clips!</h2>
+                    </div>
+
+                    <!-- Navigation -->
+                    <nav class="nav-bar">
+                        <a href="/">Home</a>
+                        <a href="/gallery">Photos</a>
+                        <a href="/clips" class="current">Clips</a>
+                        <a href="/guestbook">Guestbook</a>
+                        <a href="https://catalogue.yoforduer.org">Catalogue</a>
+                    </nav>
+
+                    <!-- Retro Stickers -->
+                    <div class="retro-stickers">
+                        <span class="badge98 navy">CLIPS</span>
+                        <span class="badge98 teal">MOVIES</span>
+                        <span class="badge98 maroon">HIGHLIGHTS</span>
+                    </div>
+
+                    <div class="content">
+                        <p class="something">Check out these clips from the Discord! Or, <a href="/">go back home</a></p>
+
+                        <div class="window">
+                            <div class="title-bar">
+                                <div class="title-bar-text">clips.exe</div>
+                            </div>
+                            <div class="window-body">
+                                <div class="gallery-container">
+                                    <div id="loading" class="loading">Loading clips...</div>
+                                    <div id="photo-grid" class="photo-grid"></div>
+                                    <div id="no-photos" class="no-photos" style="display: none;">No clips yet! Maybe theres an error?</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+
+                <!-- Right Side Column -->
+                <aside class="side-column right">
+                    <p id="clip-count-sidebar" style="display: none;">Loading...</p>
+                    <span class="badge98 maroon">WE &lt;3 CLIPS!</span>
+                    <span class="badge98 navy">INSTANT REPLAY</span>
+                </aside>
+            </div>
+        </div>
+        <div class="status-bar site-footer"><p class="status-bar-field" id="footer-text">Clips from the Discord fam ~ yoforduer.org</p></div>
+    </div>
+
+    <!-- Taskbar -->
+    <div class="taskbar">
+        <button type="button" class="start-button">⊞ Start</button>
+        <div class="vertical-bar"></div>
+        <span class="taskbar-window-title">Awesome Clips - yoforduer.org</span>
+        <span class="taskbar-clock"><span id="retro-clock">--:--:--</span></span>
+    </div>
+
+    <!-- Lightbox -->
+    <div id="lightbox" class="lightbox" onclick="closeLightbox()" role="dialog" aria-label="Clip lightbox">
+        <span class="lightbox-close" role="button" tabindex="-1" aria-label="Close lightbox">&times;</span>
+        <video id="lightbox-video" controls playsinline onclick="event.stopPropagation()"></video>
+    </div>
+
+    <script>
+        // Random footer messages
+        const footerMessages = [
+            "we <3 pictures! ~ yoforduer.org",
+            "#jerkin it ~ yoforduer.org",
+            "two men could do unspeakable things ~ yoforduer.org",
+            "55 taco 55 pies ~ yoforduer.org",
+            "i dont remember anything ~ yoforduer.org",
+            "we go ~ yoforduer.org"
+        ];
+        document.getElementById('footer-text').textContent = footerMessages[Math.floor(Math.random() * footerMessages.length)];
+
+        // Retro clock
+        function updateClock() {
+            const clock = document.getElementById('retro-clock');
+            if (clock) {
+                const now = new Date();
+                clock.textContent = now.toLocaleTimeString('en-US', {
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            }
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        async function loadClips() {
+            const loading = document.getElementById('loading');
+            const grid = document.getElementById('photo-grid');
+            const noPhotos = document.getElementById('no-photos');
+            const clipCountSidebar = document.getElementById('clip-count-sidebar');
+            const clipCountDisplay = document.getElementById('clip-count-display');
+
+            try {
+                const response = await fetch('/api/clips');
+                const clips = await response.json();
+
+                loading.style.display = 'none';
+                grid.innerHTML = '';
+
+                if (clips.length === 0) {
+                    noPhotos.style.display = 'block';
+                    clipCountSidebar.textContent = '0 clips';
+                    clipCountDisplay.textContent = '000';
+                    return;
+                }
+
+                noPhotos.style.display = 'none';
+                const countStr = String(clips.length).padStart(3, '0');
+                clipCountSidebar.textContent = clips.length + ' clips';
+                clipCountDisplay.textContent = countStr;
+
+                clips.forEach(clip => {
+                    const card = document.createElement('div');
+                    card.className = 'photo-card';
+
+                    const formattedDate = new Date(clip.timestamp).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric'
+                    });
+
+                    const video = document.createElement('video');
+                    video.className = 'clip-video';
+                    video.src = clip.videoUrl;
+                    video.muted = true;
+                    video.preload = 'metadata';
+                    video.playsInline = true;
+                    video.setAttribute('aria-label', 'Clip by ' + clip.username);
+                    video.onclick = () => openLightbox(clip.videoUrl);
+                    video.addEventListener('mouseenter', () => { video.play().catch(() => {}); });
+                    video.addEventListener('mouseleave', () => { video.pause(); });
+
+                    const infoDiv = document.createElement('div');
+                    infoDiv.className = 'photo-info';
+
+                    const pfpImg = document.createElement('img');
+                    pfpImg.className = 'photo-pfp';
+                    pfpImg.src = clip.avatarUrl;
+                    pfpImg.alt = clip.username + "'s avatar";
+
+                    const usernameSpan = document.createElement('span');
+                    usernameSpan.className = 'photo-username';
+                    usernameSpan.textContent = clip.displayName || clip.username;
+
+                    const timestampSpan = document.createElement('span');
+                    timestampSpan.className = 'photo-timestamp';
+                    timestampSpan.textContent = formattedDate;
+
+                    infoDiv.appendChild(pfpImg);
+                    infoDiv.appendChild(usernameSpan);
+                    infoDiv.appendChild(timestampSpan);
+
+                    card.appendChild(video);
+                    card.appendChild(infoDiv);
+
+                    grid.appendChild(card);
+                });
+            } catch (error) {
+                loading.textContent = 'Error loading clips! Is the server running?';
+                console.error('Error loading clips:', error);
+            }
+        }
+
+        function openLightbox(url) {
+            const video = document.getElementById('lightbox-video');
+            video.src = url;
+            document.getElementById('lightbox').classList.add('active');
+            video.play().catch(() => {});
+        }
+
+        function closeLightbox() {
+            const video = document.getElementById('lightbox-video');
+            video.pause();
+            document.getElementById('lightbox').classList.remove('active');
+            video.removeAttribute('src');
+            video.load();
+        }
+
+        // Escape closes the lightbox AND pauses audio (js.js only hides it)
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeLightbox();
+            }
+        });
+
+        loadClips();
+    </script>
+</body>
+</html>

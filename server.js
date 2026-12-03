@@ -127,6 +127,7 @@ function saveVisitCount() {
 // Like tracking storage (sessionId -> { likes: Set, expires: timestamp })
 const likedMessages = new Map();
 const MAX_PHOTOS = 500;
+const MAX_CLIPS = 500;
 const MAX_LIKED_MESSAGES = 5000;
 const MAX_RATE_LIMIT = 5000;
 const MAX_VISITS = 5000;
@@ -263,8 +264,23 @@ const CONFIG = {
   mcPort: parseInt(process.env.MC_PORT) || 25565
 };
 
-// Store cached photos
+// Store cached photos and clips
 let cachedPhotos = [];
+let cachedClips = [];
+
+// Media classification by file extension (contentType can be missing or wrong)
+const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'avif', 'tif', 'tiff']);
+const VIDEO_EXTS = new Set(['mp4', 'mov', 'webm', 'm4v', 'mkv', 'avi', 'wmv', 'flv', '3gp']);
+
+function classifyAttachment(attachment) {
+  const name = (attachment.name || '').toLowerCase();
+  const dotIndex = name.lastIndexOf('.');
+  const ext = dotIndex === -1 ? '' : name.slice(dotIndex + 1);
+  const ct = attachment.contentType || '';
+  const isImage = (ct.startsWith('image/') || IMAGE_EXTS.has(ext)) && !VIDEO_EXTS.has(ext);
+  const isVideo = ct.startsWith('video/') || VIDEO_EXTS.has(ext);
+  return { isImage, isVideo };
+}
 
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -295,7 +311,7 @@ app.get('/api/random-emoji', (req, res) => {
 
 // Middleware to track visits
 app.use((req, res, next) => {
-  if (req.path === '/' || req.path === '/gallery') {
+  if (req.path === '/' || req.path === '/gallery' || req.path === '/clips') {
     try {
       const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
       trackVisit(clientIp);
@@ -314,21 +330,12 @@ app.get('/gallery', (req, res) => {
   res.sendFile(path.join(__dirname, 'gallery.html'));
 });
 
-app.get('/guestbook', (req, res) => {
-  res.sendFile(path.join(__dirname, 'guestbook.html'));
+app.get('/clips', (req, res) => {
+  res.sendFile(path.join(__dirname, 'clips.html'));
 });
 
-// --- /dev: 98.css (Windows 98) redesign preview ---
-// Note: no explicit '/dev/' route — express non-strict routing matches
-// '/dev' for both /dev and /dev/, and a redirect route would self-loop.
-app.get('/dev', (req, res) => {
-  res.sendFile(path.join(__dirname, 'dev-pages', 'index.html'));
-});
-app.get('/dev/gallery', (req, res) => {
-  res.sendFile(path.join(__dirname, 'dev-pages', 'gallery.html'));
-});
-app.get('/dev/guestbook', (req, res) => {
-  res.sendFile(path.join(__dirname, 'dev-pages', 'guestbook.html'));
+app.get('/guestbook', (req, res) => {
+  res.sendFile(path.join(__dirname, 'guestbook.html'));
 });
 
 
@@ -340,6 +347,16 @@ app.get('/api/photos', async (req, res) => {
     return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
   }
   res.json(cachedPhotos);
+});
+
+app.get('/api/clips', async (req, res) => {
+  // Rate limit clips API: 60 requests per minute per IP
+  const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+  const rateCheck = checkRateLimit(clientIp, 'clips', 60, RATE_LIMIT_WINDOW_MS);
+  if (!rateCheck.allowed) {
+    return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
+  }
+  res.json(cachedClips);
 });
 
 app.get('/api/mc-status', async (req, res) => {
@@ -708,18 +725,29 @@ async function fetchPhotosFromChannel() {
 
     const messages = await channel.messages.fetch({ limit: 100 });
     const photos = [];
+    const clips = [];
 
     for (const [messageId, message] of messages) {
 
       if (message.author.bot && message.attachments.size === 0) continue;
 
       for (const attachment of message.attachments.values()) {
-        const ct = attachment.contentType || '';
-        if (ct.startsWith('image/') || ct === 'image/gif') {
+        const { isImage, isVideo } = classifyAttachment(attachment);
+        if (isImage) {
           photos.push({
             id: messageId,
             imageUrl: attachment.url,
             thumbnailUrl: attachment.url, 
+            username: message.author.username,
+            displayName: message.author.displayName || message.author.username,
+            avatarUrl: message.author.displayAvatarURL({ format: 'png', size: 128 }),
+            timestamp: message.createdAt.toISOString()
+          });
+        } else if (isVideo) {
+          clips.push({
+            id: messageId,
+            videoUrl: attachment.url,
+            thumbnailUrl: attachment.url,
             username: message.author.username,
             displayName: message.author.displayName || message.author.username,
             avatarUrl: message.author.displayAvatarURL({ format: 'png', size: 128 }),
@@ -730,7 +758,8 @@ async function fetchPhotosFromChannel() {
     }
 
     cachedPhotos = photos;
-    console.log(`[Discord] Found ${photos.length} photos in channel`);
+    cachedClips = clips.slice(0, MAX_CLIPS);
+    console.log(`[Discord] Found ${photos.length} photos, ${cachedClips.length} clips in channel`);
   } catch (error) {
     console.error('[Discord] Error fetching photos:', error.message);
   }
@@ -751,7 +780,8 @@ client.on('messageCreate', async (message) => {
       message.attachments.size > 0) {
 
     for (const attachment of message.attachments.values()) {
-      if (attachment.contentType && attachment.contentType.startsWith('image/')) {
+      const { isImage, isVideo } = classifyAttachment(attachment);
+      if (isImage) {
         const newPhoto = {
           id: message.id,
           imageUrl: attachment.url,
@@ -763,11 +793,26 @@ client.on('messageCreate', async (message) => {
         };
 
         cachedPhotos.unshift(newPhoto);
-    if (cachedPhotos.length > MAX_PHOTOS) {
-      cachedPhotos = cachedPhotos.slice(0, MAX_PHOTOS);
-    }
+        if (cachedPhotos.length > MAX_PHOTOS) {
+          cachedPhotos = cachedPhotos.slice(0, MAX_PHOTOS);
+        }
         console.log(`[Discord] New photo added by ${message.author.username}`);
-        break;
+      } else if (isVideo) {
+        const newClip = {
+          id: message.id,
+          videoUrl: attachment.url,
+          thumbnailUrl: attachment.url,
+          username: message.author.username,
+          displayName: message.author.displayName || message.author.username,
+          avatarUrl: message.author.displayAvatarURL({ format: 'png', size: 128 }),
+          timestamp: message.createdAt.toISOString()
+        };
+
+        cachedClips.unshift(newClip);
+        if (cachedClips.length > MAX_CLIPS) {
+          cachedClips = cachedClips.slice(0, MAX_CLIPS);
+        }
+        console.log(`[Discord] New clip added by ${message.author.username}`);
       }
     }
   }

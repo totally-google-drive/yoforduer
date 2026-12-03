@@ -4,103 +4,119 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Awesome Guestbook</title>
-    <script src="js.js?v=11"></script>
+    <link id="favicon-link" rel="icon" href="/favicon.svg">
     <script>
         fetch('/api/random-emoji').then(r => r.json()).then(d => {
             var faviconEl = document.getElementById('favicon-link');
             if (d.emoji && faviconEl) faviconEl.href = d.emoji;
         }).catch(function() {});
     </script>
-    <link rel="stylesheet" href="index.css?v=17">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cosette+Texte:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/vendor/98.css">
+    <link rel="stylesheet" href="/dev.css?v=2">
+    <script src="/js.js?v=11"></script>
 </head>
 <body>
     <!-- Toast notification container -->
     <div id="toast-container" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;"></div>
 
-    <div class="main-wrapper">
-        <!-- Left Side Column -->
-        <aside class="side-column left">
-                <div class="hit-counter">
-                    <span class="hit-counter-label">MESSAGES</span>
-                    <span id="msg-count">000000</span>
-                </div>
-        </aside>
-
-        <!-- Main Content -->
-        <main class="main-content">
-            <!-- Wavy Rainbow Banner -->
-            <div class="topthing">
-                <h2><span id="typing-text">Awesome Guestbook!</span><span class="cursor">|</span></h2>
-            </div>
-
-            <!-- Scrolling Marquee -->
-            <div class="marquee-container">
-            <span class="marquee-text">*** WELCOME TO YOFORDUER.ORG *** CHECK OUT THE PHOTOS *** SIGN THE GUESTBOOK *** JOIN THE MINECRAFT SERVER *** CASHAPP ME $50 ***</span>
-            </div>
-
-            <!-- Navigation -->
-            <nav class="nav-bar">
-                <a href="/">Home</a>
-                <a href="/gallery">Photos</a>
-                <a href="/guestbook">Guestbook</a>
-                <a href="https://catalogue.yoforduer.org">Catalogue</a>
-            </nav>
-
-            <!-- Retro Stickers -->
-            <div class="retro-stickers">
-                <span class="sticker sticker-star">PARTIALLY UNDER CONSTRUCTION</span>
-                <span class="sticker sticker-cool">LEAVE A MESSAGE!</span>
-            </div>
-
-            <div class="content">
-                <!-- Guestbook Section -->
-                <div class="guestbook-section" id="guestbook">
-                    <h3 class="guestbook-title">Sign the Guestbook!</h3>
-                    <form class="guestbook-form" id="guestbook-form">
-                        <label for="guest-name" class="visually-hidden">Your Name</label>
-                        <input type="text" id="guest-name" placeholder="Name" required maxlength="50" aria-describedby="guest-name-desc">
-                        <span id="guest-name-desc" class="visually-hidden">Enter your name, max 50 characters</span>
-                        <label for="guest-message" class="visually-hidden">Your Message</label>
-                        <textarea id="guest-message" placeholder="Message" required maxlength="500" aria-describedby="guest-message-desc"></textarea>
-                        <span id="guest-message-desc" class="visually-hidden">Enter your message, max 500 characters</span>
-                        <button type="submit" class="btn">Post!</button>
-                    </form>
-
-                    <!-- Search -->
-                    <div class="guestbook-search">
-                        <label for="guest-search" class="visually-hidden">Search messages</label>
-                        <input type="text" id="guest-search" placeholder="Search messages..." aria-label="Search messages">
-                        <button type="button" class="btn" id="search-btn">Search</button>
-                        <button type="button" class="btn btn-clear" id="clear-search-btn" style="display:none;">Clear</button>
+    <div class="window dev-main-window">
+        <div class="title-bar">
+            <div class="title-bar-text">Awesome Guestbook - yoforduer.org</div>
+            <div class="title-bar-controls"><button type="button" aria-label="Minimize"></button><button type="button" aria-label="Maximize"></button><button type="button" aria-label="Close"></button></div>
+        </div>
+        <div class="window-body dev-window-body">
+            <div class="main-wrapper">
+                <!-- Left Side Column -->
+                <aside class="side-column left">
+                    <div class="window">
+                        <div class="title-bar">
+                            <div class="title-bar-text">Messages</div>
+                        </div>
+                        <div class="window-body">
+                            <div class="hit-counter">
+                                <span class="hit-counter-label">MESSAGES</span>
+                                <span id="msg-count">000000</span>
+                            </div>
+                        </div>
                     </div>
-                    <p class="search-results-info" id="search-results-info" style="display:none;"></p>
-                    <p class="guestbook-count" id="guestbook-count"></p>
+                </aside>
 
-                    <div class="guestbook-messages" id="guestbook-messages">
-                        <p class="loading">Loading messages...</p>
+                <!-- Main Content -->
+                <main class="main-content">
+                    <!-- Wavy Rainbow Banner -->
+                    <div class="topthing">
+                        <h2><span id="typing-text">Awesome Guestbook!</span><span class="cursor">|</span></h2>
                     </div>
 
-                    <div class="guestbook-pagination">
-                        <button type="button" class="btn" id="view-more-btn" style="display:none;" data-next-page="2">Show More</button>
+                    <!-- Scrolling Marquee -->
+                    <div class="marquee-container">
+                    <span class="marquee-text">*** WELCOME TO YOFORDUER.ORG *** CHECK OUT THE PHOTOS *** SIGN THE GUESTBOOK *** JOIN THE MINECRAFT SERVER *** CASHAPP ME $50 ***</span>
                     </div>
-                </div>
+
+                    <!-- Navigation -->
+                    <nav class="nav-bar">
+                        <a href="/">Home</a>
+                        <a href="/gallery">Photos</a>
+                        <a href="/clips">Clips</a>
+                        <a href="/guestbook" class="current">Guestbook</a>
+                        <a href="https://catalogue.yoforduer.org">Catalogue</a>
+                    </nav>
+
+                    <!-- Retro Stickers -->
+                    <div class="retro-stickers">
+                        <!-- <span class="sticker sticker-star">PARTIALLY UNDER CONSTRUCTION</span> -->
+                        <span class="badge98 maroon">PARTIALLY UNDER CONSTRUCTION</span>
+                        <!-- <span class="sticker sticker-cool">LEAVE A MESSAGE!</span> -->
+                        <span class="badge98 navy">LEAVE A MESSAGE!</span>
+                    </div>
+
+                    <div class="content">
+                        <!-- Guestbook Section -->
+                        <fieldset class="guestbook-section" id="guestbook">
+                            <legend class="guestbook-title">Sign the Guestbook!</legend>
+                            <form class="guestbook-form" id="guestbook-form">
+                                <label for="guest-name" class="visually-hidden">Your Name</label>
+                                <input type="text" id="guest-name" placeholder="Name" required maxlength="50" aria-describedby="guest-name-desc">
+                                <span id="guest-name-desc" class="visually-hidden">Enter your name, max 50 characters</span>
+                                <label for="guest-message" class="visually-hidden">Your Message</label>
+                                <textarea id="guest-message" placeholder="Message" required maxlength="500" aria-describedby="guest-message-desc"></textarea>
+                                <span id="guest-message-desc" class="visually-hidden">Enter your message, max 500 characters</span>
+                                <button type="submit" class="btn">Post!</button>
+                            </form>
+
+                            <!-- Search -->
+                            <div class="guestbook-search">
+                                <label for="guest-search" class="visually-hidden">Search messages</label>
+                                <input type="text" id="guest-search" placeholder="Search messages..." aria-label="Search messages">
+                                <button type="button" class="btn" id="search-btn">Search</button>
+                                <button type="button" class="btn btn-clear" id="clear-search-btn" style="display:none;">Clear</button>
+                            </div>
+                            <p class="search-results-info" id="search-results-info" style="display:none;"></p>
+                            <p class="guestbook-count" id="guestbook-count"></p>
+
+                            <div class="guestbook-messages" id="guestbook-messages">
+                                <p class="loading">Loading messages...</p>
+                            </div>
+
+                            <div class="guestbook-pagination">
+                                <button type="button" class="btn" id="view-more-btn" style="display:none;" data-next-page="2">Show More</button>
+                            </div>
+                        </fieldset>
+                    </div>
+                </main>
+
+                <!-- Right Side Column -->
+                <aside class="side-column right">
+                    <div>
+                      <!-- <span class="sticker sticker-music">MESSAGE</span> -->
+                      <span class="badge98 teal">MESSAGE</span>&nbsp;
+                    <!-- <span class="sticker sticker-rock">COOL I GUESS</span> -->
+                    <span class="badge98 green">COOL I GUESS</span>
+                    </div>
+                </aside>
             </div>
-        </main>
-
-        <!-- Right Side Column -->
-        <aside class="side-column right">
-            <div>
-              <span class="sticker sticker-music">MESSAGE</span>&nbsp;
-            <span class="sticker sticker-rock">COOL I GUESS</span>
-        </aside>
-    </div>
-
-    <!-- Footer -->
-    <div class="site-footer">
-        <p id="footer-text">Enable JavaScript! ~ yoforduer.org ~ Est. 2026</p>
+        </div>
+        <div class="status-bar site-footer"><p class="status-bar-field" id="footer-text">Enable JavaScript! ~ yoforduer.org ~ Est. 2026</p></div>
     </div>
 
     <script>

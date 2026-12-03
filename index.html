@@ -4,116 +4,146 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>yoforduer</title>
-    <script src="js.js?v=11"></script>
+    <link id="favicon-link" rel="icon" href="/favicon.svg">
     <script>
         fetch('/api/random-emoji').then(r => r.json()).then(d => {
             var faviconEl = document.getElementById('favicon-link');
             if (d.emoji && faviconEl) faviconEl.href = d.emoji;
         }).catch(function() {});
     </script>
-    <link rel="stylesheet" href="index.css?v=17">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cosette+Texte:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/vendor/98.css">
+    <link rel="stylesheet" href="/dev.css?v=2">
+    <script src="/js.js?v=11"></script>
 </head>
 <body>
-    <div class="main-wrapper">
-        <!-- Left Side Column -->
-        <aside class="side-column left">
-                <div class="hit-counter">
-                    <span class="hit-counter-label">VISITS</span>
-                    <span id="hit-count">000000</span>
-                </div>
-                <span class="sticker sticker-skater">BIG BELLY</span>
-                <span class="sticker sticker-fire">HOT STUFF</span>
-        </aside>
-
-        <!-- Main Content -->
-        <main class="main-content">
-            <!-- Wavy Rainbow Banner -->
-            <div class="topthing">
-                <h2><span id="typing-text"></span><span class="cursor">|</span></h2>
-            </div>
-
-            <!-- Scrolling Marquee -->
-            <div class="marquee-container">
-            <span class="marquee-text">*** WELCOME TO YOFORDUER.ORG *** CHECK OUT THE PHOTOS *** SIGN THE GUESTBOOK *** JOIN THE MINECRAFT SERVER *** CASHAPP ME $50 ***</span>
-            </div>
-
-            <!-- Navigation -->
-            <nav class="nav-bar">
-                <a href="/">Home</a>
-                <a href="/gallery">Photos</a>
-                <a href="/guestbook">Guestbook</a>
-                <a href="https://catalogue.yoforduer.org">Catalogue</a>
-            </nav>
-
-            <!-- Retro Stickers -->
-            <div class="retro-stickers">
-                <span class="sticker sticker-star">NEW!</span>
-                <span class="sticker sticker-cool">BEST PAGE</span>
-            </div>
-
-            <div class="content">
-
-                <!-- Guestbook Preview -->
-             <!--   <div class="guestbook-section" id="guestbook">
-                    <h3 class="guestbook-title">:) Sign My Guestbook! :)</h3>
-                    <p class="guestbook-link"><a href="/guestbook">View All Messages</a> or leave a message below!</p>
-
-                    <form class="guestbook-form" id="guestbook-form">
-                        <input type="text" id="guest-name" placeholder="Your Name" required maxlength="50">
-                        <textarea id="guest-message" placeholder="Your Message" required maxlength="500"></textarea>
-                        <button type="submit" class="btn">Sign Guestbook!</button>
-                    </form>
- 
-
-                    <div class="guestbook-messages" id="guestbook-messages">
-                        <p class="loading">Loading messages...</p>
-                    </div>
-                </div> -->
-
-                <!-- im woking on it cuh -->
-
-                <div class="under-construction-banner">
-                    <div class="construction-stripes"></div>
-                    UNDER CONSTRUCTION
-                </div>
-
-                <p class="something">In the meantime, check out some<br><a href="/gallery">awesome photos</a> from the Discord!</p>
-            </div>
-        </main>
-
-        <!-- Right Side Column -->
-        <aside class="side-column right">
-            <div class="mc-server-panel" id="mc-panel">
-                <div class="mc-server-panel-inner">
-                    <div class="mc-server-content">
-                        
-                        <div class="mc-server-info">
-                            <img class="mc-favicon" id="mc-favicon" src="pack.webp" alt="">
-                            <div class="mc-server-name-row">
-                                <span class="mc-server-name" onclick="copyLink()" title="Click to copy IP">yoforduer.org</span>
-                                <span class="mc-player-count" id="mc-player-count" title="Loading...">
-                                    <span id="mc-players">-</span>
-                                </span>
+    <div class="window dev-main-window">
+        <div class="title-bar">
+            <div class="title-bar-text">yoforduer.org - Welcome</div>
+            <div class="title-bar-controls"><button type="button" aria-label="Minimize"></button><button type="button" aria-label="Maximize"></button><button type="button" aria-label="Close"></button></div>
+        </div>
+        <div class="window-body dev-window-body">
+            <div class="main-wrapper">
+                <!-- Left Side Column -->
+                <aside class="side-column left">
+                    <div class="window">
+                        <div class="title-bar">
+                            <div class="title-bar-text">Visits</div>
+                        </div>
+                        <div class="window-body">
+                            <div class="hit-counter">
+                                <span class="hit-counter-label">VISITS</span>
+                                <span id="hit-count">000000</span>
                             </div>
                         </div>
-                      <div class="mc-motd" id="mc-motd">A Minecraft Server</div>  
                     </div>
-                    
-                </div>
+                    <!-- <span class="sticker sticker-skater">BIG BELLY</span> -->
+                    <span class="badge98 maroon">BIG BELLY</span>
+                    <!-- <span class="sticker sticker-fire">HOT STUFF</span> -->
+                    <span class="badge98 navy">HOT STUFF</span>
+                </aside>
+
+                <!-- Main Content -->
+                <main class="main-content">
+                    <!-- Wavy Rainbow Banner -->
+                    <div class="topthing">
+                        <h2><span id="typing-text"></span><span class="cursor">|</span></h2>
+                    </div>
+
+                    <!-- Scrolling Marquee -->
+                    <div class="marquee-container">
+                        <span class="marquee-text">*** WELCOME TO YOFORDUER.ORG *** CHECK OUT THE PHOTOS *** SIGN THE GUESTBOOK *** JOIN THE MINECRAFT SERVER *** CASHAPP ME $50 ***</span>
+                    </div>
+
+                    <!-- Navigation -->
+                    <nav class="nav-bar">
+                        <a href="/" class="current">Home</a>
+                        <a href="/gallery">Photos</a>
+                        <a href="/clips">Clips</a>
+                        <a href="/guestbook">Guestbook</a>
+                        <a href="https://catalogue.yoforduer.org">Catalogue</a>
+                    </nav>
+
+                    <!-- Retro Stickers -->
+                    <div class="retro-stickers">
+                        <!-- <span class="sticker sticker-star">NEW!</span> -->
+                        <span class="badge98 green">NEW!</span>
+                        <!-- <span class="sticker sticker-cool">BEST PAGE</span> -->
+                        <span class="badge98 teal">BEST PAGE</span>
+                    </div>
+
+                    <div class="content">
+                        <!-- Guestbook Preview -->
+                        <!--   <div class="guestbook-section" id="guestbook">
+                            <h3 class="guestbook-title">:) Sign My Guestbook! :)</h3>
+                            <p class="guestbook-link"><a href="/guestbook">View All Messages</a> or leave a message below!</p>
+
+                            <form class="guestbook-form" id="guestbook-form">
+                                <input type="text" id="guest-name" placeholder="Your Name" required maxlength="50">
+                                <textarea id="guest-message" placeholder="Your Message" required maxlength="500"></textarea>
+                                <button type="submit" class="btn">Sign Guestbook!</button>
+                            </form>
+
+                            <div class="guestbook-messages" id="guestbook-messages">
+                                <p class="loading">Loading messages...</p>
+                            </div>
+                        </div> -->
+
+                        <!-- im woking on it cuh -->
+
+                        <div class="under-construction-banner">
+                            <div class="construction-stripes"></div>
+                            UNDER CONSTRUCTION
+                        </div>
+
+                        <p class="something">In the meantime, check out some<br><a href="/gallery">awesome photos</a> from the Discord!</p>
+                    </div>
+                </main>
+
+                <!-- Right Side Column -->
+                <aside class="side-column right">
+                    <div class="window">
+                        <div class="title-bar">
+                            <div class="title-bar-text">Minecraft</div>
+                        </div>
+                        <div class="window-body">
+                            <div class="mc-server-panel" id="mc-panel">
+                                <div class="mc-server-panel-inner">
+                                    <div class="mc-server-content">
+                                        <div class="mc-server-info">
+                                            <img class="mc-favicon" id="mc-favicon" src="/pack.webp" alt="">
+                                            <div class="mc-server-name-row">
+                                                <span class="mc-server-name" onclick="copyLink()" title="Click to copy IP">yoforduer.org</span>
+                                                <span class="mc-player-count" id="mc-player-count" title="Loading...">
+                                                    <span id="mc-players">-</span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div class="mc-motd" id="mc-motd">A Minecraft Server</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <!-- <span class="sticker sticker-music">SUPER</span> -->
+                        <span class="badge98 navy">SUPER</span>&nbsp;
+                        <!-- <span class="sticker sticker-rock">GAMING</span> -->
+                        <span class="badge98 green">GAMING</span>
+                    </div>
+                </aside>
             </div>
-            <div>
-              <span class="sticker sticker-music">SUPER</span>&nbsp;
-            <span class="sticker sticker-rock">GAMING</span>
-        </aside>
+        </div>
+        <div class="status-bar site-footer">
+            <p class="status-bar-field" id="footer-text">Enable JavaScript! ~ yoforduer.org ~ Est. 2026</p>
+            <p class="status-bar-field" id="last-updated">Last updated: loading...</p>
+        </div>
     </div>
 
-    <!-- Footer -->
-    <div class="site-footer">
-        <p id="footer-text">Enable JavaScript! ~ yoforduer.org ~ Est. 2026</p>
-        <p id="last-updated">Last updated: loading...</p>
+    <div class="taskbar">
+        <button type="button" class="start-button">⊞ Start</button>
+        <div class="vertical-bar"></div>
+        <span class="taskbar-window-title">yoforduer.org - Welcome</span>
+        <span class="taskbar-clock"><span id="retro-clock">--:--:--</span></span>
     </div>
 
     <script>
