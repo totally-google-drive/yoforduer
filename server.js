@@ -2,7 +2,9 @@ require('dotenv').config();
 const express = require('express');
 const { Client, GatewayIntentBits, ChannelType, REST, Routes } = require('discord.js');
 const path = require('path');
-const util = require('minecraft-server-util');
+// Retired 2026-12-03: Minecraft status replaced by the Valheim feed (/api/valheim-status).
+// Original MC code kept commented out below; full original in git history.
+// const util = require('minecraft-server-util');
 const fs = require('fs');
 
 // Helper function to escape HTML entities
@@ -84,6 +86,8 @@ app.use((req, res, next) => {
 
 // Guestbook data file
 const GUESTBOOK_FILE = path.join(__dirname, 'data', 'guestbook.json');
+// Valheim status feed, written every minute by /mnt/hdd/Hermes/scripts/valheim-status-check.sh
+const VALHEIM_STATUS_FILE = path.join(__dirname, 'data', 'valheim-status.json');
 const VISITS_FILE = path.join(__dirname, 'data', 'visits.json');
 
 // Ensure data directory exists
@@ -260,8 +264,9 @@ const CONFIG = {
   guildId: process.env.DISCORD_GUILD_ID,
   channelId: process.env.DISCORD_CHANNEL_ID,
   scanIntervalMs: 60000, // 1 minute
-  mcServer: process.env.MC_SERVER || 'yoforduer.org',
-  mcPort: parseInt(process.env.MC_PORT) || 25565
+  // Retired 2026-12-03 with the Minecraft status backend (see git history):
+  // mcServer: process.env.MC_SERVER || 'yoforduer.org',
+  // mcPort: parseInt(process.env.MC_PORT) || 25565
 };
 
 // Store cached photos and clips
@@ -359,37 +364,69 @@ app.get('/api/clips', async (req, res) => {
   res.json(cachedClips);
 });
 
-app.get('/api/mc-status', async (req, res) => {
-  // Rate limit: each request triggers an outbound MC ping (10s timeout)
+// Retired 2026-12-03: Minecraft status endpoint replaced by /api/valheim-status below.
+// Original block kept commented out (full original in git history):
+// app.get('/api/mc-status', async (req, res) => {
+//   // Rate limit: each request triggers an outbound MC ping (10s timeout)
+//   const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+//   const rateCheck = checkRateLimit(clientIp, 'mc-status', 15, RATE_LIMIT_WINDOW_MS);
+//   if (!rateCheck.allowed) {
+//     return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
+//   }
+//   try {
+//     const result = await util.status(CONFIG.mcServer, CONFIG.mcPort, { timeout: 10000 });
+//     res.json({
+//       online: true,
+//       version: result.version.name,
+//       players: result.players.online,
+//       maxPlayers: result.players.max,
+//       ping: result.roundTripLatency || 0,
+//       motd: sanitizeMotdHtml(result.motd?.html || result.motd?.clean || 'A Minecraft Server'),
+//       favicon: result.favicon || null,
+//       samplePlayers: result.players.sample || []
+//     });
+//   } catch (error) {
+//     console.error('[MC] Error:', error.message);
+//     res.json({
+//       online: false,
+//       players: 0,
+//       maxPlayers: 0,
+//       ping: 0,
+//       version: null,
+//       motd: null,
+//       samplePlayers: []
+//     });
+//   }
+// });
+
+// Valheim status feed: reads data/valheim-status.json, written every minute by
+// /mnt/hdd/Hermes/scripts/valheim-status-check.sh (SSHes to the Valheim host).
+// File read only — no outbound network calls from this endpoint.
+app.get('/api/valheim-status', (req, res) => {
+  // Rate limit: 30 requests per minute per IP
   const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
-  const rateCheck = checkRateLimit(clientIp, 'mc-status', 15, RATE_LIMIT_WINDOW_MS);
+  const rateCheck = checkRateLimit(clientIp, 'valheim-status', 30, RATE_LIMIT_WINDOW_MS);
   if (!rateCheck.allowed) {
     return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
   }
+  let status;
   try {
-    const result = await util.status(CONFIG.mcServer, CONFIG.mcPort, { timeout: 10000 });
-    res.json({
-      online: true,
-      version: result.version.name,
-      players: result.players.online,
-      maxPlayers: result.players.max,
-      ping: result.roundTripLatency || 0,
-      motd: sanitizeMotdHtml(result.motd?.html || result.motd?.clean || 'A Minecraft Server'),
-      favicon: result.favicon || null,
-      samplePlayers: result.players.sample || []
-    });
+    status = JSON.parse(fs.readFileSync(VALHEIM_STATUS_FILE, 'utf8'));
   } catch (error) {
-    console.error('[MC] Error:', error.message);
-    res.json({
-      online: false,
-      players: 0,
-      maxPlayers: 0,
-      ping: 0,
-      version: null,
-      motd: null,
-      samplePlayers: []
-    });
+    // Feed file missing/unreadable
+    return res.json({ online: false, name: null, players: 0, maxPlayers: 10, joinCode: null, updatedAt: null });
   }
+  // Feed older than 5 minutes (or missing/invalid timestamp) is stale: force offline.
+  const updatedMs = status.updatedAt ? Date.parse(status.updatedAt) : NaN;
+  const stale = !Number.isFinite(updatedMs) || (Date.now() - updatedMs > 5 * 60 * 1000);
+  res.json({
+    online: stale ? false : Boolean(status.online),
+    name: status.name ?? null,
+    players: Number.isFinite(status.players) ? status.players : 0,
+    maxPlayers: 10,
+    joinCode: status.joinCode ?? null,
+    updatedAt: status.updatedAt ?? null
+  });
 });
 
 // Guestbook API with pagination and search
@@ -821,7 +858,8 @@ client.on('messageCreate', async (message) => {
 // Start server
 app.listen(PORT, () => {
   console.log(`[Server] Running on http://localhost:${PORT}`);
-  console.log('[Server] Minecraft server set to ping: ' + CONFIG.mcServer + ':' + CONFIG.mcPort);
+  // Retired 2026-12-03 with the Minecraft status backend (see git history):
+  // console.log('[Server] Minecraft server set to ping: ' + CONFIG.mcServer + ':' + CONFIG.mcPort);
 
   // Login to Discord
   if (process.env.DISCORD_BOT_TOKEN) {

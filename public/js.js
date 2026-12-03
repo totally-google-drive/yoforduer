@@ -9,6 +9,10 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
+// Minecraft helpers retired when the homepage MC window was replaced by
+// the Valheim box. Kept verbatim (commented out, never deleted) so the
+// old panel can be restored if needed.
+/*
 function copyLink() {
     navigator.clipboard.writeText("yoforduer.org").then(function() {
         var nameEl = document.querySelector('.mc-server-name');
@@ -74,6 +78,67 @@ async function fetchMCStatus() {
         console.error('MC Status error:', error);
     }
 }
+*/
+
+// Copy the 6-digit Valheim crossplay join code (never an IP address).
+// Mirrors the old copyLink feedback: flash "Copied!" for 1.5s, then restore.
+function copyJoinCode() {
+    var codeEl = document.getElementById('vh-join-code');
+    if (!codeEl) return;
+    var code = codeEl.textContent.trim();
+    if (!/^\d{6}$/.test(code)) return;
+    navigator.clipboard.writeText(code).then(function() {
+        var originalText = codeEl.textContent;
+        codeEl.textContent = 'Copied!';
+        codeEl.classList.add('vh-copied');
+        setTimeout(function() {
+            // Only restore if a status poll hasn't refreshed the code meanwhile
+            if (codeEl.textContent === 'Copied!') {
+                codeEl.textContent = originalText;
+            }
+            codeEl.classList.remove('vh-copied');
+        }, 1500);
+    }).catch(function() {
+        // Silently fail - clipboard API may be blocked
+    });
+}
+
+// Poll the Valheim server status every 30s. Shows ONLY the crossplay
+// join code (6 digits, works for Steam + Xbox + Game Pass) - no IP
+// address anywhere. When offline, the panel grays out and the last
+// join code stays visible, dimmed (the code rotates on every server
+// restart, so a stale code while offline is expected).
+async function fetchValheimStatus() {
+    if (!document.getElementById('vh-panel')) return; // other pages have no Valheim box
+    var panel = document.getElementById('vh-panel');
+    var nameEl = document.getElementById('vh-name');
+    var playersEl = document.getElementById('vh-players');
+    var statusEl = document.getElementById('vh-status');
+    var codeEl = document.getElementById('vh-join-code');
+    try {
+        const response = await fetch('/api/valheim-status');
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        if (nameEl) nameEl.textContent = data.name || 'Valheim Server';
+        if (playersEl) playersEl.textContent = (data.players != null ? String(data.players) : '-');
+        if (statusEl) {
+            statusEl.textContent = data.online ? 'Online' : 'Offline';
+            statusEl.title = data.online ? 'Server online' : 'Server offline';
+        }
+        if (codeEl) {
+            codeEl.textContent = (typeof data.joinCode === 'string' && /^\d{6}$/.test(data.joinCode)) ? data.joinCode : '------';
+        }
+        panel.classList.toggle('vh-offline', !data.online);
+    } catch (error) {
+        // Fetch failed: mark offline but keep the last known values
+        if (statusEl) {
+            statusEl.textContent = 'Offline';
+            statusEl.title = 'Server offline';
+        }
+        panel.classList.add('vh-offline');
+        console.error('Valheim status error:', error);
+    }
+}
 
 // Update current date
 function updateDate() {
@@ -91,8 +156,11 @@ function updateDate() {
 // Wait for DOM to load before running initialization functions
 document.addEventListener('DOMContentLoaded', function() {
     updateDate();
-    fetchMCStatus();
-    setInterval(fetchMCStatus, 30000);
+    // Minecraft polling retired with the MC window (kept verbatim)
+    // fetchMCStatus();
+    // setInterval(fetchMCStatus, 30000);
+    fetchValheimStatus();
+    setInterval(fetchValheimStatus, 30000);
 
     // Keyboard support for lightbox (Escape to close)
     document.addEventListener('keydown', function(e) {

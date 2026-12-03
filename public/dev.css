@@ -849,3 +849,115 @@ a:hover {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* ===== Valheim panel (charcoal stone well inside a Win98 window) =====
+   Brand colors per brandfetch.com/valheimgame.com: charcoal #181D1D,
+   blood red #B22234, aged gold #D0A24C. Join code UX per the official
+   crossplay FAQ (valheimgame.com/news/crossplay-patch-faq): the pause
+   menu shows a 6 digit code, click to copy, friends paste it under
+   Join Game. Crossplay covers Steam, Xbox and Game Pass players.
+   No IP address is ever displayed. */
+.vh-server-panel {
+    background: #181D1D;
+    border: 2px solid #B22234;
+    padding: 8px 6px;
+    margin: 0 auto;
+    font-family: "Pixelated MS Sans Serif", Arial, sans-serif;
+    box-shadow: inset -1px -1px #fff, inset 1px 1px grey, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+    transition: filter 0.3s ease, opacity 0.3s ease;
+}
+
+.vh-logo {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.vh-server-name {
+    color: #D0A24C;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+}
+
+.vh-status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #c0c0c0;
+    margin-bottom: 6px;
+}
+
+.vh-player-count {
+    color: #c0c0c0;
+}
+
+.vh-status {
+    color: #55ff55;
+    font-weight: bold;
+}
+
+.vh-join-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #808080;
+    text-align: center;
+    margin-bottom: 2px;
+}
+
+/* The centerpiece: same green-on-black LED aesthetic as the hit counter */
+.vh-join-code {
+    background: #000000;
+    color: #55ff55;
+    font-family: "Courier New", monospace;
+    font-size: 22px;
+    letter-spacing: 6px;
+    text-align: center;
+    padding: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-shadow: 0 0 4px rgba(85, 255, 85, 0.7);
+    box-shadow: inset -1px -1px #fff, inset 1px 1px grey, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+
+.vh-hint {
+    font-size: 10px;
+    color: #808080;
+    text-align: center;
+    font-style: italic;
+    margin-top: 4px;
+}
+
+/* Offline: server down/asleep. Gray the panel out and dim the last
+   join code (it rotates on every server restart, so a stale code is
+   expected while offline). */
+.vh-server-panel.vh-offline {
+    filter: grayscale(0.7);
+    opacity: 0.8;
+}
+
+.vh-offline .vh-status {
+    color: #ff5555;
+}
+
+.vh-offline .vh-join-code {
+    color: #3a7a3a;
+    text-shadow: none;
+}
+
+/* Click-to-copy feedback (mirrors the old copyLink flash); smaller
+   type so "Copied!" fits the narrow side column. Declared after the
+   offline rules so the flash stays visible even while offline. */
+.vh-join-code.vh-copied {
+    color: #D0A24C;
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-shadow: 0 0 4px rgba(208, 162, 76, 0.7);
+}

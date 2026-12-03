@@ -12,8 +12,8 @@
         }).catch(function() {});
     </script>
     <link rel="stylesheet" href="/vendor/98.css">
-    <link rel="stylesheet" href="/dev.css?v=2">
-    <script src="/js.js?v=11"></script>
+    <link rel="stylesheet" href="/dev.css?v=3">
+    <script src="/js.js?v=12"></script>
 </head>
 <body>
     <div class="window dev-main-window">
@@ -51,7 +51,7 @@
 
                     <!-- Scrolling Marquee -->
                     <div class="marquee-container">
-                        <span class="marquee-text">*** WELCOME TO YOFORDUER.ORG *** CHECK OUT THE PHOTOS *** SIGN THE GUESTBOOK *** JOIN THE MINECRAFT SERVER *** CASHAPP ME $50 ***</span>
+                        <span class="marquee-text">*** WELCOME TO YOFORDUER.ORG *** CHECK OUT THE PHOTOS *** SIGN THE GUESTBOOK *** JOIN THE VALHEIM SERVER *** CASHAPP ME $50 ***</span>
                     </div>
 
                     <!-- Navigation -->
@@ -101,6 +101,9 @@
 
                 <!-- Right Side Column -->
                 <aside class="side-column right">
+                    <!-- Minecraft window retired, replaced by the Valheim box below.
+                         Kept verbatim (commented, never deleted) per the owner's rule. -->
+                    <!--
                     <div class="window">
                         <div class="title-bar">
                             <div class="title-bar-text">Minecraft</div>
@@ -121,6 +124,25 @@
                                         <div class="mc-motd" id="mc-motd">A Minecraft Server</div>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                    -->
+                    <div class="window">
+                        <div class="title-bar">
+                            <div class="title-bar-text">Valheim</div>
+                        </div>
+                        <div class="window-body">
+                            <div class="vh-server-panel" id="vh-panel">
+                                <img class="vh-logo" src="/valheim-logo.png" alt="Valheim">
+                                <div class="vh-server-name" id="vh-name">Loading...</div>
+                                <div class="vh-status-row">
+                                    <span class="vh-player-count" id="vh-player-count"><span id="vh-players">-</span>/10</span>
+                                    <span class="vh-status" id="vh-status">…</span>
+                                </div>
+                                <div class="vh-join-label">JOIN CODE</div>
+                                <div class="vh-join-code" id="vh-join-code" onclick="copyJoinCode()" title="Click to copy join code">------</div>
+                                <div class="vh-hint">Join Game → Join code</div>
                             </div>
                         </div>
                     </div>
