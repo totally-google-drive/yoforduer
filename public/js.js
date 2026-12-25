@@ -9,10 +9,8 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-// Minecraft helpers retired when the homepage MC window was replaced by
-// the Valheim box. Kept verbatim (commented out, never deleted) so the
-// old panel can be restored if needed.
-/*
+// copyLink() is live again with the Cubism MC window. fetchMCStatus()
+// stays retired (/api/mc-status feed is gone); kept verbatim below.
 function copyLink() {
     navigator.clipboard.writeText("yoforduer.org").then(function() {
         var nameEl = document.querySelector('.mc-server-name');
@@ -30,6 +28,7 @@ function copyLink() {
     });
 }
 
+/* Retired /api/mc-status poller, kept verbatim.
 async function fetchMCStatus() {
     try {
         const response = await fetch('/api/mc-status');

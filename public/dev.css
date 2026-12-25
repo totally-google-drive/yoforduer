@@ -389,6 +389,20 @@ a:hover {
     margin-top: 2px;
 }
 
+/* Offline (server not up yet): dim the dirt panel and show the badge red. */
+.mc-server-panel.mc-offline {
+    filter: grayscale(0.7);
+    opacity: 0.8;
+}
+
+.mc-offline .mc-player-count {
+    color: #ff5555;
+}
+
+.mc-offline .mc-motd {
+    color: #ff8888;
+}
+
 @media (max-width: 600px) {
     .mc-server-content {
         flex-direction: column;
