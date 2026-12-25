@@ -89,8 +89,8 @@ body {
 }
 
 @media (max-width: 600px) {
-    .side-column { display: none; }
     .topthing h2 { font-size: 20px; }
+    .side-column { flex-direction: column; align-items: center; }
 }
 
 .main-content {
@@ -313,8 +313,8 @@ a:hover {
     border: none;
     border-radius: 0;
     padding: 0;
-    margin: 0 auto;
-    max-width: 160px;
+    margin: 0;
+    width: 100%;
     background: transparent;
 }
 
@@ -322,28 +322,24 @@ a:hover {
     background: url("dirt.webp") repeat;
     background-size: 70px 70px;
     border: 2px solid #3c3c3c;
-    padding: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex-wrap: wrap;
+    padding: 5px;
 }
 
 .mc-server-content {
     display: flex;
+    flex-direction: column;
+    align-items: stretch;
     gap: 6px;
-    align-items: center;
     background: #1a1a1a;
     border: 2px solid #3c3c3c;
-    padding: 6px;
-    flex-wrap: wrap;
+    padding: 8px 6px;
     text-align: center;
 }
 
 .mc-favicon {
-    width: 32px;
-    height: 32px;
-    border: 2px solid #3c3c3c;
+    width: 40px;
+    height: 40px;
+    border: 2px solid #555555;
     background: #0c0c0c;
     image-rendering: pixelated;
     flex-shrink: 0;
@@ -351,56 +347,82 @@ a:hover {
 
 .mc-server-info {
     display: flex;
-    flex-direction: row;
-    gap: 2px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.mc-server-name-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .mc-server-name {
     color: #55ff55;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: bold;
     font-family: "Courier New", monospace;
     cursor: pointer;
-}
-
-.mc-server-name-row {
-    position: relative;
-    top: 0;
-    gap: 4px;
+    overflow-wrap: anywhere;
 }
 
 .mc-player-count {
     color: #ffffff;
-    font-size: 10px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    font-family: "Courier New", monospace;
     background: #252525;
-    padding: 1px 4px;
+    padding: 1px 6px;
     border: 1px solid #3c3c3c;
     cursor: default;
     display: inline-block;
     width: auto;
-    min-width: 30px;
     text-align: center;
 }
 
 .mc-motd {
-    color: #aaaaaa;
-    font-size: 9px;
+    color: #cccccc;
+    font-size: 10px;
     font-family: "Courier New", monospace;
-    margin-top: 2px;
 }
 
-/* Offline (server not up yet): dim the dirt panel and show the badge red. */
-.mc-server-panel.mc-offline {
-    filter: grayscale(0.7);
-    opacity: 0.8;
-}
-
+/* Offline (server not up yet): keep the card readable, just flag the
+   status in red instead of grayscaling the whole panel. */
 .mc-offline .mc-player-count {
     color: #ff5555;
+    border-color: #553333;
 }
 
 .mc-offline .mc-motd {
-    color: #ff8888;
+    color: #ff9999;
+}
+
+/* Disabled "Modpack Download" button: looks Win98, clearly not pressable. */
+button.mc-modpack-btn {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    min-height: 0;
+    padding: 6px 8px;
+    font-family: "Pixelated MS Sans Serif", Arial, sans-serif;
+    font-size: 11px;
+    color: #808080;
+    background: #c0c0c0;
+    border: none;
+    box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px grey, inset 2px 2px #dfdfdf;
+    text-shadow: 1px 1px #fff;
+    cursor: not-allowed;
+}
+
+button.mc-modpack-btn:disabled {
+    color: #808080;
+    text-shadow: 1px 1px #fff;
 }
 
 @media (max-width: 600px) {
