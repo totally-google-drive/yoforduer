@@ -403,26 +403,29 @@ a:hover {
     color: #ff9999;
 }
 
-/* Disabled "Modpack Download" button: looks Win98, clearly not pressable. */
-button.mc-modpack-btn {
+/* "Modpack Download" button: Win98-styled link that downloads the Prism export. */
+.mc-modpack-btn {
     display: block;
     width: 100%;
     margin-top: 8px;
-    min-height: 0;
     padding: 6px 8px;
     font-family: "Pixelated MS Sans Serif", Arial, sans-serif;
     font-size: 11px;
-    color: #808080;
+    color: #000000;
     background: #c0c0c0;
     border: none;
     box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px grey, inset 2px 2px #dfdfdf;
-    text-shadow: 1px 1px #fff;
-    cursor: not-allowed;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
 }
 
-button.mc-modpack-btn:disabled {
-    color: #808080;
-    text-shadow: 1px 1px #fff;
+.mc-modpack-btn:hover {
+    background: #d4d0c8;
+}
+
+.mc-modpack-btn:active {
+    box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px grey;
 }
 
 @media (max-width: 600px) {

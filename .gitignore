@@ -24,3 +24,6 @@ npm-debug.log*
 
 # DB files
 data/
+
+# Large runtime downloads (modpacks hosted on disk, not in git)
+public/downloads/
