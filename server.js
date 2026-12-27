@@ -5,6 +5,8 @@ const path = require('path');
 // Retired 2026-12-03: Minecraft status replaced by the Valheim feed (/api/valheim-status).
 // Original MC code kept commented out below; full original in git history.
 // const util = require('minecraft-server-util');
+// Live again 2026-12-27: Minecraft server is back up on box (Crafty/NeoForge 1.21.1).
+const util = require('minecraft-server-util');
 const fs = require('fs');
 
 // Helper function to escape HTML entities
@@ -267,6 +269,9 @@ const CONFIG = {
   // Retired 2026-12-03 with the Minecraft status backend (see git history):
   // mcServer: process.env.MC_SERVER || 'yoforduer.org',
   // mcPort: parseInt(process.env.MC_PORT) || 25565
+  // Restored 2026-12-27: MC server runs on box (LAN IP; the old playit tunnel host is gone).
+  mcServer: process.env.MC_SERVER || '192.168.0.55',
+  mcPort: parseInt(process.env.MC_PORT) || 25565
 };
 
 // Store cached photos and clips
@@ -398,6 +403,46 @@ app.get('/api/clips', async (req, res) => {
 //     });
 //   }
 // });
+
+// Live again 2026-12-27: Minecraft status endpoint restored for the Cubism window.
+// The server runs on box at 192.168.0.55:25565 (Crafty, NeoForge 1.21.1) and the
+// Pi / website-live container can reach it directly, so this pings it live.
+// Same response shape as the original commented block above, rate limit kept.
+app.get('/api/mc-status', async (req, res) => {
+  // Rate limit: each request triggers an outbound MC ping (10s timeout)
+  const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+  const rateCheck = checkRateLimit(clientIp, 'mc-status', 15, RATE_LIMIT_WINDOW_MS);
+  if (!rateCheck.allowed) {
+    return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
+  }
+  try {
+    const result = await util.status(CONFIG.mcServer, CONFIG.mcPort, { timeout: 10000 });
+    res.json({
+      online: true,
+      version: result.version.name,
+      players: result.players.online,
+      maxPlayers: result.players.max,
+      ping: result.roundTripLatency || 0,
+      // motd.clean is plain text (motd.html carries inline color styles the
+      // sanitiser strips), so use clean and keep the escape/sanitiser pass.
+      motd: sanitizeMotdHtml(result.motd?.clean || 'A Minecraft Server'),
+      favicon: result.favicon || null,
+      samplePlayers: result.players.sample || []
+    });
+  } catch (error) {
+    console.error('[MC] Error:', error.message);
+    res.json({
+      online: false,
+      players: 0,
+      maxPlayers: 0,
+      ping: 0,
+      version: null,
+      motd: null,
+      favicon: null,
+      samplePlayers: []
+    });
+  }
+});
 
 // Valheim status feed: reads data/valheim-status.json, written every minute by
 // /mnt/hdd/Hermes/scripts/valheim-status-check.sh (SSHes to the Valheim host).

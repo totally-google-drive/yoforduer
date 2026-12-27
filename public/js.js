@@ -9,8 +9,8 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 
-// copyLink() is live again with the Cubism MC window. fetchMCStatus()
-// stays retired (/api/mc-status feed is gone); kept verbatim below.
+// copyLink() is live with the Cubism MC window. The retired fetchMCStatus()
+// block stays verbatim below; the live poller added 2026-12-27 is further down.
 function copyLink() {
     navigator.clipboard.writeText("yoforduer.org").then(function() {
         var nameEl = document.querySelector('.mc-server-name');
@@ -139,6 +139,51 @@ async function fetchValheimStatus() {
     }
 }
 
+// Poll the Minecraft server status every 30s. /api/mc-status pings the
+// Cubism server on box (192.168.0.55:25565) server-side. Online shows
+// players/max + MOTD (+ server favicon); offline flags the panel red
+// with "0/0" / "Server offline".
+async function fetchMCStatus() {
+    if (!document.getElementById('mc-panel')) return; // other pages have no MC box
+    var panel = document.getElementById('mc-panel');
+    var playersEl = document.getElementById('mc-players');
+    var playerCountEl = document.getElementById('mc-player-count');
+    var motdEl = document.getElementById('mc-motd');
+    var faviconEl = document.getElementById('mc-favicon');
+    try {
+        const response = await fetch('/api/mc-status');
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        panel.classList.toggle('mc-offline', !data.online);
+        if (data.online) {
+            if (playersEl) playersEl.textContent = data.players + '/' + data.maxPlayers;
+            if (motdEl) motdEl.innerHTML = data.motd || 'A Minecraft Server';
+            if (faviconEl && data.favicon) faviconEl.src = data.favicon;
+            if (playerCountEl) {
+                if (data.samplePlayers && data.samplePlayers.length > 0) {
+                    playerCountEl.title = 'Online: ' + data.samplePlayers.map(function(p) {
+                        return escapeHtml(p.name || 'Unknown');
+                    }).join(', ');
+                } else if (data.players > 0) {
+                    playerCountEl.title = data.players + ' player(s) online';
+                } else {
+                    playerCountEl.title = 'No players online';
+                }
+            }
+        } else {
+            if (playersEl) playersEl.textContent = '0/0';
+            if (motdEl) motdEl.textContent = 'Server offline';
+            if (playerCountEl) playerCountEl.title = 'Server offline';
+        }
+    } catch (error) {
+        panel.classList.add('mc-offline');
+        if (playersEl) playersEl.textContent = '0/0';
+        if (motdEl) motdEl.textContent = 'Server offline';
+        if (playerCountEl) playerCountEl.title = 'Server offline';
+        console.error('MC status error:', error);
+    }
+}
+
 // Update current date
 function updateDate() {
     const dateEl = document.getElementById('current-date');
@@ -158,6 +203,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // Minecraft polling retired with the MC window (kept verbatim)
     // fetchMCStatus();
     // setInterval(fetchMCStatus, 30000);
+    // Minecraft polling live again (Cubism server on box)
+    fetchMCStatus();
+    setInterval(fetchMCStatus, 30000);
     fetchValheimStatus();
     setInterval(fetchValheimStatus, 30000);
 
