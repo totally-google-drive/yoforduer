@@ -31,6 +31,9 @@ function sanitizeMotdHtml(str) {
 }
 
 const app = express();
+// trust proxy stays enabled for Express's own req.ip, but every rate-limit /
+// visit / like key below goes through getClientIp(), which only honours
+// forwarding headers when the TCP peer is the local reverse proxy (pentest P-11).
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 
@@ -54,6 +57,19 @@ function writeFileAtomic(filePath, data) {
     const tempFile = filePath + '.tmp.' + Date.now() + Math.random();
     fs.writeFileSync(tempFile, JSON.stringify(data, null, 2));
     fs.renameSync(tempFile, filePath);
+    if (filePath === GUESTBOOK_FILE) {
+      // Keep the parsed cache in sync with what was just persisted (P-04).
+      try {
+        guestbookCache = { mtimeMs: fs.statSync(GUESTBOOK_FILE).mtimeMs, entries: data };
+      } catch (e) {
+        invalidateGuestbookCache();
+      }
+    }
+  } catch (error) {
+    if (filePath === GUESTBOOK_FILE) {
+      invalidateGuestbookCache();
+    }
+    throw error;
   } finally {
     releaseWriteLock();
   }
@@ -71,6 +87,53 @@ function readFileSafe(filePath, defaultValue) {
   return defaultValue;
 }
 
+// Trusted-proxy-aware client IP (pentest P-11).
+// The app listens on 127.0.0.1:3000 behind npmplus (nginx on loopback), which
+// is itself fed by the Cloudflare tunnel. Only when the TCP peer is that local
+// proxy do we read forwarding headers; any other peer is keyed on its socket
+// address. npmplus runs nginx real_ip on X-Forwarded-For and then appends the
+// client it saw ($proxy_add_x_forwarded_for), so the RIGHTMOST XFF entry is the
+// real client and client-supplied entries further left must never be trusted.
+const TRUSTED_PROXY_PEERS = new Set(['127.0.0.1', '::1']);
+
+function normalizeIp(ip) {
+  if (!ip) return '';
+  let value = String(ip).trim();
+  // Strip IPv6 brackets / port if present
+  if (value.startsWith('[')) {
+    const end = value.indexOf(']');
+    if (end !== -1) value = value.slice(1, end);
+  } else if (/^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(value)) {
+    value = value.split(':')[0];
+  }
+  // IPv4-mapped IPv6 (::ffff:1.2.3.4) -> 1.2.3.4
+  if (value.startsWith('::ffff:') && /^\d{1,3}(\.\d{1,3}){3}$/.test(value.slice(7))) {
+    value = value.slice(7);
+  }
+  return value.toLowerCase();
+}
+
+function getClientIp(req) {
+  const rawPeer = (req.socket && req.socket.remoteAddress) || (req.connection && req.connection.remoteAddress) || '';
+  const peer = normalizeIp(rawPeer);
+  if (!TRUSTED_PROXY_PEERS.has(peer)) {
+    return peer || 'unknown';
+  }
+  const xffHeader = req.headers['x-forwarded-for'];
+  const xff = Array.isArray(xffHeader) ? xffHeader.join(',') : String(xffHeader || '');
+  const chain = xff.split(',').map(normalizeIp).filter(Boolean);
+  if (chain.length > 0) return chain[chain.length - 1];
+  const cfIp = normalizeIp(req.headers['cf-connecting-ip'] || '');
+  if (cfIp) return cfIp;
+  return peer || 'unknown';
+}
+
+// Coerce a query param to a plain string (pentest P-16: ?search[]=a made qs
+// produce an array, which threw and silently returned an empty guestbook).
+function queryParamString(value) {
+  return typeof value === 'string' ? value : '';
+}
+
 // Server start time for "Last updated" feature
 const SERVER_START_TIME = new Date();
 
@@ -83,6 +146,24 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // Pentest P-03: Content-Security-Policy + Permissions-Policy.
+  // 'unsafe-inline' for scripts/styles is required: every page ships inline
+  // <script> blocks, onclick="" handlers and style="" attributes (Win98 pages).
+  // Images/media: Discord CDN attachments/avatars + data: (MC favicon).
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' https://cdn.discordapp.com https://media.discordapp.net data:",
+    "media-src 'self' https://cdn.discordapp.com https://media.discordapp.net",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'"
+  ].join('; '));
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   next();
 });
 
@@ -100,6 +181,38 @@ if (!fs.existsSync(path.join(__dirname, 'data'))) {
 // Initialize guestbook file if it doesn't exist
 if (!fs.existsSync(GUESTBOOK_FILE)) {
   fs.writeFileSync(GUESTBOOK_FILE, JSON.stringify([], null, 2));
+}
+
+// Guestbook read cache (pentest P-04): parse guestbook.json once per mtime
+// change instead of on every request; cap stored entries so the file can't
+// grow without bound (oldest evicted first). Existing entries are left as they
+// were stored (older ones may still contain HTML entities from the old
+// write-time escapeHtml; new entries are stored raw - pentest P-02).
+const MAX_GUESTBOOK_ENTRIES = 1000;
+const GUESTBOOK_READ_LIMIT = 60; // GET /api/guestbook per minute per IP
+let guestbookCache = { mtimeMs: -1, entries: null };
+
+function readGuestbook() {
+  const stat = fs.statSync(GUESTBOOK_FILE);
+  if (guestbookCache.entries && guestbookCache.mtimeMs === stat.mtimeMs) {
+    return guestbookCache.entries;
+  }
+  const parsed = JSON.parse(fs.readFileSync(GUESTBOOK_FILE, 'utf8'));
+  const entries = Array.isArray(parsed) ? parsed : [];
+  guestbookCache = { mtimeMs: stat.mtimeMs, entries };
+  return entries;
+}
+
+function invalidateGuestbookCache() {
+  guestbookCache = { mtimeMs: -1, entries: null };
+}
+
+// Keep the newest MAX_GUESTBOOK_ENTRIES entries (evict oldest from the front).
+function trimGuestbookEntries(messages) {
+  if (messages.length > MAX_GUESTBOOK_ENTRIES) {
+    messages.splice(0, messages.length - MAX_GUESTBOOK_ENTRIES);
+  }
+  return messages;
 }
 
 // Initialize visits counter if it doesn't exist
@@ -319,11 +432,12 @@ app.get('/api/random-emoji', (req, res) => {
   }
 });
 
-// Middleware to track visits
+// Middleware to track visits (pentest P-12: single server-side counter, one
+// increment per page view; /guestbook now counts too)
 app.use((req, res, next) => {
-  if (req.path === '/' || req.path === '/gallery' || req.path === '/clips') {
+  if (req.method === 'GET' && (req.path === '/' || req.path === '/gallery' || req.path === '/clips' || req.path === '/guestbook')) {
     try {
-      const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+      const clientIp = getClientIp(req);
       trackVisit(clientIp);
     } catch (e) {
       // Don't fail request if tracking fails
@@ -351,7 +465,7 @@ app.get('/guestbook', (req, res) => {
 
 app.get('/api/photos', async (req, res) => {
   // Rate limit photos API: 60 requests per minute per IP
-  const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+  const clientIp = getClientIp(req);
   const rateCheck = checkRateLimit(clientIp, 'photos', 60, RATE_LIMIT_WINDOW_MS);
   if (!rateCheck.allowed) {
     return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
@@ -361,7 +475,7 @@ app.get('/api/photos', async (req, res) => {
 
 app.get('/api/clips', async (req, res) => {
   // Rate limit clips API: 60 requests per minute per IP
-  const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+  const clientIp = getClientIp(req);
   const rateCheck = checkRateLimit(clientIp, 'clips', 60, RATE_LIMIT_WINDOW_MS);
   if (!rateCheck.allowed) {
     return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
@@ -410,7 +524,7 @@ app.get('/api/clips', async (req, res) => {
 // Same response shape as the original commented block above, rate limit kept.
 app.get('/api/mc-status', async (req, res) => {
   // Rate limit: each request triggers an outbound MC ping (10s timeout)
-  const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+  const clientIp = getClientIp(req);
   const rateCheck = checkRateLimit(clientIp, 'mc-status', 15, RATE_LIMIT_WINDOW_MS);
   if (!rateCheck.allowed) {
     return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
@@ -449,7 +563,7 @@ app.get('/api/mc-status', async (req, res) => {
 // File read only — no outbound network calls from this endpoint.
 app.get('/api/valheim-status', (req, res) => {
   // Rate limit: 30 requests per minute per IP
-  const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+  const clientIp = getClientIp(req);
   const rateCheck = checkRateLimit(clientIp, 'valheim-status', 30, RATE_LIMIT_WINDOW_MS);
   if (!rateCheck.allowed) {
     return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
@@ -474,19 +588,83 @@ app.get('/api/valheim-status', (req, res) => {
   });
 });
 
+// Shared guestbook input validation (pentest P-02, P-10, P-16a).
+// Stores RAW text: every client renders with textContent, so escaping at write
+// time only made users see &amp;/&lt; literally. Length limits apply to the raw
+// trimmed string.
+function validateGuestbookInput(name, message) {
+  if (!name || !message || typeof name !== 'string' || typeof message !== 'string') {
+    return { error: 'Invalid input' };
+  }
+
+  const trimmedName = name.trim();
+  const trimmedMessage = message.trim();
+
+  // Strict length limits with trimming
+  if (trimmedName.length === 0 || trimmedName.length > 50 || trimmedMessage.length === 0 || trimmedMessage.length > 500) {
+    return { error: 'Invalid input' };
+  }
+
+  // Block common XSS/HTML injection patterns.
+  // Pentest P-10: dropped the legacy /data:/, /expression\s*\(/ and /\$\(/
+  // patterns - they rejected ordinary text ("I use data: URLs", "cost $(5)")
+  // and are redundant now that every sink renders with textContent.
+  const dangerousPatterns = [
+    /<script/i,
+    /javascript:/i,
+    /on\w+\s*=/i,
+    /vbscript:/i,
+    /<\s*iframe/i,
+    /<\s*object/i,
+    /<\s*embed/i,
+    /<\s*link/i,
+    /<\s*style/i,
+    /\$\{/,
+    /\{user\.|\{client\./
+  ];
+
+  for (const pattern of dangerousPatterns) {
+    if (pattern.test(trimmedName) || pattern.test(trimmedMessage)) {
+      console.log('[Guestbook] Blocked suspicious input:', pattern);
+      return { error: 'Message contains disallowed content' };
+    }
+  }
+
+  // Block URLs (prevent link spam) in both name and message (P-16a)
+  const urlPattern = /https?:\/\/[^\s]+/i;
+  if (urlPattern.test(trimmedName) || urlPattern.test(trimmedMessage)) {
+    return { error: 'No URLs allowed' };
+  }
+
+  // Block excessive whitespace/blocking characters
+  if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(trimmedName) || /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(trimmedMessage)) {
+    return { error: 'Invalid input' };
+  }
+
+  return { ok: true, trimmedName, trimmedMessage };
+}
+
 // Guestbook API with pagination and search
 app.get('/api/guestbook', (req, res) => {
+  // Rate limit reads: 60 requests per minute per IP (pentest P-04)
+  const clientIp = getClientIp(req);
+  const rateCheck = checkRateLimit(clientIp, 'guestbook-read', GUESTBOOK_READ_LIMIT, RATE_LIMIT_WINDOW_MS);
+  if (!rateCheck.allowed) {
+    return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
+  }
+
   try {
-    const messages = JSON.parse(fs.readFileSync(GUESTBOOK_FILE, 'utf8'));
+    // Cached read: guestbook.json is only re-parsed when its mtime changes (P-04)
+    const messages = readGuestbook();
 
-    // Get params with bounds validation
-    const page = Math.max(1, parseInt(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
-    const search = req.query.search || '';
+    // Get params with bounds validation (P-16: coerce to string; array params -> '')
+    const page = Math.max(1, parseInt(queryParamString(req.query.page)) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(queryParamString(req.query.limit)) || 10));
+    const search = queryParamString(req.query.search);
 
-    // Get session ID (same logic as like endpoint)
-    const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
-    const sessionId = req.headers['x-session-id'] || clientIp;
+    // Pentest P-13: like identity is derived server-side from the trusted
+    // client IP; the client-supplied X-Session-Id header is ignored.
+    const sessionId = 'ip:' + clientIp;
     const sessionData = likedMessages.get(sessionId);
     const sessionLikes = sessionData ? sessionData.likes : null;
 
@@ -525,7 +703,7 @@ app.get('/api/guestbook', (req, res) => {
     });
   } catch (error) {
     console.error('[Guestbook] Error reading:', error.message);
-    res.json({ messages: [], total: 0, page: 1, hasMore: false });
+    res.status(500).json({ error: 'Could not read guestbook' });
   }
 });
 
@@ -533,65 +711,24 @@ app.get('/api/guestbook', (req, res) => {
 app.post('/api/guestbook/:id/reply', (req, res) => {
   try {
     // Check rate limit
-    const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+    const clientIp = getClientIp(req);
     const rateCheck = checkRateLimit(clientIp, 'guestbook', RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_MS);
     if (!rateCheck.allowed) {
       return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
     }
 
     const parentId = req.params.id;
-    const { name, message } = req.body;
+    const { name, message } = req.body || {};
 
-    // Enhanced input validation
-    if (!name || !message || typeof name !== 'string' || typeof message !== 'string') {
-      return res.status(400).json({ error: 'Invalid input' });
+    // Enhanced input validation (shared with main post; raw text stored - P-02)
+    const validation = validateGuestbookInput(name, message);
+    if (!validation.ok) {
+      return res.status(400).json({ error: validation.error });
     }
+    const trimmedName = validation.trimmedName;
+    const trimmedMessage = validation.trimmedMessage;
 
-    const trimmedName = name.trim();
-    const trimmedMessage = message.trim();
-
-    // Strict length limits with trimming
-    if (trimmedName.length === 0 || trimmedName.length > 50 || trimmedMessage.length === 0 || trimmedMessage.length > 500) {
-      return res.status(400).json({ error: 'Invalid input' });
-    }
-
-    // Block common XSS/HTML injection patterns (same as main post)
-    const dangerousPatterns = [
-      /<script/i,
-      /javascript:/i,
-      /on\w+\s*=/i,
-      /data:/i,
-      /vbscript:/i,
-      /expression\s*\(/i,
-      /<\s*iframe/i,
-      /<\s*object/i,
-      /<\s*embed/i,
-      /<\s*link/i,
-      /<\s*style/i,
-      /\$\{/,
-      /\$\(/,
-      /\{user\.|\{client\./
-    ];
-
-    for (const pattern of dangerousPatterns) {
-      if (pattern.test(trimmedName) || pattern.test(trimmedMessage)) {
-        console.log('[Guestbook] Blocked suspicious input:', pattern);
-        return res.status(400).json({ error: 'Invalid input' });
-      }
-    }
-
-    // Block URLs in messages
-    const urlPattern = /https?:\/\/[^\s]+/i;
-    if (urlPattern.test(trimmedMessage)) {
-      return res.status(400).json({ error: 'No URLs allowed' });
-    }
-
-    // Block excessive whitespace/blocking characters
-    if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(trimmedName) || /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(trimmedMessage)) {
-      return res.status(400).json({ error: 'Invalid input' });
-    }
-
-    const messages = JSON.parse(fs.readFileSync(GUESTBOOK_FILE, 'utf8'));
+    const messages = readGuestbook().slice();
 
     // Verify parent message exists
     const parentMessage = messages.find(m => m.id === parentId);
@@ -599,16 +736,17 @@ app.post('/api/guestbook/:id/reply', (req, res) => {
       return res.status(404).json({ error: 'Parent message not found' });
     }
 
-    // Create reply entry
+    // Create reply entry (raw text; clients render with textContent)
     const newEntry = {
       id: Buffer.from(Date.now().toString() + Math.random().toString(36)).toString('base64'),
       parentId: parentId,
-      name: escapeHtml(trimmedName).slice(0, 50),
-      message: escapeHtml(trimmedMessage).slice(0, 500),
+      name: trimmedName,
+      message: trimmedMessage,
       timestamp: new Date().toISOString()
     };
 
     messages.push(newEntry);
+    trimGuestbookEntries(messages);
     writeFileAtomic(GUESTBOOK_FILE, messages);
 
     res.json(newEntry);
@@ -623,16 +761,19 @@ app.post('/api/guestbook/:id/reply', (req, res) => {
 app.post('/api/guestbook/:id/like', (req, res) => {
   try {
     // Rate limit: 30 likes per minute per IP (softened)
-    const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+    const clientIp = getClientIp(req);
     const rateCheck = checkRateLimit(clientIp, 'guestbook-like', 30, 60000);
     if (!rateCheck.allowed) {
       return res.status(429).json({ error: `Too many likes, try again in ${rateCheck.remainingTime} seconds` });
     }
 
     const messageId = req.params.id;
-    const sessionId = req.headers['x-session-id'] || clientIp;
+    // Pentest P-13: server-side like identity (trusted client IP), not the
+    // client-chosen X-Session-Id header.
+    const sessionId = 'ip:' + clientIp;
 
-    const messages = JSON.parse(fs.readFileSync(GUESTBOOK_FILE, 'utf8'));
+    // Cached read + cloned entries so a failed write can't poison the cache (P-04)
+    const messages = readGuestbook().map(m => ({ ...m }));
 
     // Find the message
     const messageIndex = messages.findIndex(m => m.id === messageId);
@@ -676,74 +817,35 @@ app.post('/api/guestbook/:id/like', (req, res) => {
 app.post('/api/guestbook', (req, res) => {
   try {
     // Check rate limit
-    const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+    const clientIp = getClientIp(req);
     const rateCheck = checkRateLimit(clientIp, 'guestbook', RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_MS);
     if (!rateCheck.allowed) {
       return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
     }
 
-    const { name, message } = req.body;
+    const { name, message } = req.body || {};
 
-    // Enhanced input validation
-    if (!name || !message || typeof name !== 'string' || typeof message !== 'string') {
-      return res.status(400).json({ error: 'Invalid input' });
+    // Enhanced input validation (shared; raw text stored - P-02)
+    const validation = validateGuestbookInput(name, message);
+    if (!validation.ok) {
+      return res.status(400).json({ error: validation.error });
     }
+    const trimmedName = validation.trimmedName;
+    const trimmedMessage = validation.trimmedMessage;
 
-    const trimmedName = name.trim();
-    const trimmedMessage = message.trim();
-
-    // Strict length limits with trimming
-    if (trimmedName.length === 0 || trimmedName.length > 50 || trimmedMessage.length === 0 || trimmedMessage.length > 500) {
-      return res.status(400).json({ error: 'Invalid input' });
-    }
-
-    // Block common XSS/HTML injection patterns
-    const dangerousPatterns = [
-      /<script/i,
-      /javascript:/i,
-      /on\w+\s*=/i,
-      /data:/i,
-      /vbscript:/i,
-      /expression\s*\(/i,
-      /<\s*iframe/i,
-      /<\s*object/i,
-      /<\s*embed/i,
-      /<\s*link/i,
-      /<\s*style/i,
-      /\$\{/,
-      /\$\(/,
-      /\{user\.|\{client\./
-    ];
-
-    for (const pattern of dangerousPatterns) {
-      if (pattern.test(trimmedName) || pattern.test(trimmedMessage)) {
-        console.log('[Guestbook] Blocked suspicious input:', pattern);
-        return res.status(400).json({ error: 'Invalid input' });
-      }
-    }
-
-    // Block URLs in messages (prevent link spam)
-    const urlPattern = /https?:\/\/[^\s]+/i;
-    if (urlPattern.test(trimmedMessage)) {
-      return res.status(400).json({ error: 'No URLs allowed' });
-    }
-
-    // Block excessive whitespace/blocking characters
-    if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(trimmedName) || /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(trimmedMessage)) {
-      return res.status(400).json({ error: 'Invalid input' });
-    }
-
-    const messages = JSON.parse(fs.readFileSync(GUESTBOOK_FILE, 'utf8'));
+    const messages = readGuestbook().slice();
 
     // Generate a more secure unique ID
     const newEntry = {
       id: Buffer.from(Date.now().toString() + Math.random().toString(36)).toString('base64'),
-      name: escapeHtml(trimmedName).slice(0, 50),
-      message: escapeHtml(trimmedMessage).slice(0, 500),
+      // Raw text; clients render with textContent (P-02)
+      name: trimmedName,
+      message: trimmedMessage,
       timestamp: new Date().toISOString()
     };
 
     messages.push(newEntry);
+    trimGuestbookEntries(messages);
     writeFileAtomic(GUESTBOOK_FILE, messages);
 
     res.json(newEntry);
@@ -754,25 +856,29 @@ app.post('/api/guestbook', (req, res) => {
 });
 
 // Visits API (rate limited: 10 requests per minute per IP)
+// Pentest P-12: page views are counted once by the server-side middleware above.
+// Old cached clients still POST here; this no longer increments the counter so
+// it can't double-count a page view (it just reports the current per-IP tally).
 app.post('/api/visits', (req, res) => {
-  const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+  const clientIp = getClientIp(req);
   const rateCheck = checkRateLimit(clientIp, 'visits', RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_MS);
   if (!rateCheck.allowed) {
     return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
   }
-  const result = trackVisit(clientIp);
-  res.json({ counted: result.counted, count: result.count });
+  const entry = visitsMap.get(clientIp);
+  const count = entry && Date.now() <= entry.resetTime ? entry.count : 0;
+  res.json({ counted: false, count: count });
 });
 
 app.get('/api/messages', (req, res) => {
   // Rate limit messages API: 60 requests per minute per IP
-  const clientIp = req.ip || req.connection.remoteAddress || 'unknown';
+  const clientIp = getClientIp(req);
   const rateCheck = checkRateLimit(clientIp, 'messages', 60, RATE_LIMIT_WINDOW_MS);
   if (!rateCheck.allowed) {
     return res.status(429).json({ error: `Too many requests, try again in ${rateCheck.remainingTime} seconds` });
   }
   try {
-    const messages = JSON.parse(fs.readFileSync(GUESTBOOK_FILE, 'utf8'));
+    const messages = readGuestbook();
     res.json({ count: Array.isArray(messages) ? messages.length : 0 });
   } catch (error) {
     console.error('[Messages] Error reading guestbook:', error.message);
@@ -898,6 +1004,31 @@ client.on('messageCreate', async (message) => {
       }
     }
   }
+});
+
+// Unknown /api/* routes return JSON, not express's HTML 404 page (pentest P-14)
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Not found' });
+});
+
+// JSON error responses for /api/* (pentest P-14): malformed JSON bodies (400)
+// and oversize bodies (413) used to come back as finalhandler HTML pages.
+app.use((err, req, res, next) => {
+  if (!req.path.startsWith('/api/') || res.headersSent) {
+    return next(err);
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Payload too large' });
+  }
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Invalid JSON body' });
+  }
+  const status = Number(err.status || err.statusCode) || 500;
+  if (status >= 500) {
+    console.error('[API] Unhandled error:', err.message);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+  return res.status(status).json({ error: err.type || 'Bad request' });
 });
 
 // Start server

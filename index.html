@@ -247,7 +247,8 @@
             const hitCount = document.getElementById('hit-count');
             if (!hitCount) return;
             try {
-                await fetch('/api/visits', { method: 'POST' });
+                // Pentest P-12: the GET below is counted once by the server-side
+                // visit middleware; the old client POST here double-counted.
                 const response = await fetch('/api/visits');
                 const data = await response.json();
                 hitCount.textContent = String(data.count).padStart(6, '0');
